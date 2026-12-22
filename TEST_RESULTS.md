@@ -69,6 +69,8 @@ The fictional sample's figures did not change.
 
 ## Release audit fixes (engine 1.2.0)
 
+CI on Ubuntu passed for these fixes (commit d1d658b), including the browser tests.
+
 Each was reproduced by a failing test or probe before being changed.
 
 | Found | Fix |
@@ -97,7 +99,6 @@ Each was reproduced by a failing test or probe before being changed.
 
 ## Not verified
 
-- CI for the release-audit changes (not pushed yet).
 - `docker-compose.yml` (no Docker daemon on the build machine).
 - The `npm run setup` private-cluster script on Linux (CI uses its own PostgreSQL server).
 - macOS (Linux is covered by CI only); Firefox, Safari and Edge; a physical phone.
