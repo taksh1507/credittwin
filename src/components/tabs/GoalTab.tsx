@@ -8,6 +8,7 @@ import { cardLabel, Flag, rupees, Stat, TextField } from "../ui";
 
 const STATUS: Record<string, [tone: "good" | "warn" | "bad", text: string]> = {
   met_already: ["good", "You already meet this target"],
+  met_at_risk: ["warn", "Target met, but not financially safe"],
   feasible: ["good", "Reachable by your date"],
   not_by_date: ["warn", "Not by this date"],
   at_risk: ["bad", "Not safe with this forecast"],
@@ -50,7 +51,7 @@ export function GoalTab({ onSave }: { onSave: () => void }) {
 
       <section className={`panel ${current ? "" : "stale"}`} aria-live="polite">
         <Flag tone={tone}>{text}</Flag>
-        {known && (
+        {known && t.required !== "0" && (
           <>
             <p className="formula num">
               {rupees(t.totalBalance)} owed − {rupees(t.allowedBalance)} allowed ({formatPercent(BigInt(t.usageBps), 10000n)} of {rupees(t.totalLimit)}) = <strong>{rupees(t.required)}</strong>

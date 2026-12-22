@@ -14,7 +14,7 @@ Windows 11 Home (build 26300) · Node.js 24.18.0 · npm 11.16.0 · PostgreSQL 18
 |---|---|---|
 | Lint | `npm run lint` | no errors |
 | Types | `npm run typecheck` | no errors |
-| Unit | `npm test` | 67 passed: 28 acceptance, 19 edge, 3 invariant, 16 audit regressions, 1 rate limit |
+| Unit | `npm test` | 125 passed: acceptance, edge and invariant tests, audit and release regressions, hand-worked scenarios, an independent replay of 600 generated profiles, and request hardening |
 | Integration (real PostgreSQL, `credittwin_test`) | `npm run test:integration` | 17 passed |
 | Production build | `npm run build` | succeeded |
 | Browser, against the production server | `npm run test:e2e` | 16 passed: 8 tests at 1440×900 and at 360×780 mobile emulation |
@@ -23,9 +23,7 @@ One warning appears: Prisma says `package.json#prisma` is deprecated and will be
 
 ## Clean install from the archive
 
-This was run on the first version, before the audit fixes, and has not been repeated.
-
-The archive was extracted into an empty folder, then `npm ci`, `npm run setup` (new database on port 54331) and `npm run check` all succeeded: 50 unit, 17 integration and 16 browser tests passed. The archive held no `.env`, database, `node_modules` or build output, and a search for the generated database password found nothing. The only later edit is this paragraph and any dependency note below.
+Run on the release-audit version: the archive was extracted into an empty folder, then `npm ci`, `npm run setup` (new cluster on port 54332) and `npm run check` succeeded with the counts above. The built app was also started and probed: another session gets 404 for a saved plan, no session 401, cross-origin 403, oversized body 413, rapid requests 429, and a stopped database gives a generic 500 with a reference number.
 
 ## Checked by hand
 
@@ -69,6 +67,22 @@ The 16 regression tests in `tests/unit/audit.test.ts` were written first and all
 
 The fictional sample's figures did not change.
 
+## Release audit fixes (engine 1.2.0)
+
+Each was reproduced by a failing test or probe before being changed.
+
+| Found | Fix |
+|---|---|
+| An expense on payday was measured after the salary, overstating the spare amount | The balance carried into that day is counted |
+| "Pay early" could be advised while both schedules broke the reserve; "Wait" did not say it broke it too | Never advises paying early into a breach, and says when waiting is not safe either |
+| A goal already met showed as met while dues or the reserve were unsafe | Separate "Target met, but not financially safe" state |
+| The payment cycle could pay newer spending while another card's bill stayed unpaid | Billed amounts are paid first |
+| An overdue amount plus a later full payment overpaid the card; the waiting schedule delayed the overdue amount | Proposal is reduced; overdue is paid today in every schedule |
+| "Still above ₹0" room was offered when cash had already gone negative | Withheld |
+| A review date far in the future produced a 53 MB response | Dates are bounded |
+| A request body without a declared length was read in full before the size check | Reading stops at the limit |
+| The ledger's last column was cut off at 360 px | Tighter columns on narrow screens |
+
 ## Screenshots (`docs/screenshots`, `desktop-` and `mobile-`)
 
 | The ₹1 difference | Combined shock repair | Saved evidence |
@@ -83,6 +97,7 @@ The fictional sample's figures did not change.
 
 ## Not verified
 
+- CI for the release-audit changes (not pushed yet).
 - `docker-compose.yml` (no Docker daemon on the build machine).
 - The `npm run setup` private-cluster script on Linux (CI uses its own PostgreSQL server).
 - macOS (Linux is covered by CI only); Firefox, Safari and Edge; a physical phone.

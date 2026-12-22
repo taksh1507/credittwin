@@ -39,14 +39,30 @@ export function assertSameOrigin(request: Request) {
   }
 }
 
+const tooLarge = () => new ApiError(413, "too_large", "That request is too large.");
+
+/** Stops reading at the limit, so a body sent without a length cannot fill memory. */
+async function readText(request: Request): Promise<string> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = request.body?.getReader();
+  for (let part = await reader?.read(); part && !part.done; part = await reader!.read()) {
+    size += part.value.byteLength;
+    if (size > MAX_BODY) {
+      await reader!.cancel();
+      throw tooLarge();
+    }
+    chunks.push(part.value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 export async function readBody<S extends z.ZodType>(request: Request, schema: S): Promise<z.output<S>> {
   assertSameOrigin(request);
   if (!request.headers.get("content-type")?.includes("application/json"))
     throw new ApiError(415, "unsupported_type", "Send the request as JSON.");
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY)
-    throw new ApiError(413, "too_large", "That request is too large.");
-  const text = await request.text();
-  if (Buffer.byteLength(text) > MAX_BODY) throw new ApiError(413, "too_large", "That request is too large.");
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) throw tooLarge();
+  const text = await readText(request);
   let raw: unknown;
   try {
     raw = JSON.parse(text);

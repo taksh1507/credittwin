@@ -30,7 +30,7 @@ Supporting: `buildLedger` and `capacityFrom` (`ledger.ts`), `equalUsage` (`alloc
 
 ## Local setup (Windows PowerShell)
 
-Needs Node.js 20.9 or newer (tested on 24.18.0) and PostgreSQL binaries (tested on 18.6). Google Chrome is needed only for the browser tests.
+Needs Node.js 22 or 24 (tested on 24.18.0) and PostgreSQL binaries (tested on 18.6). Google Chrome is needed only for the browser tests.
 
 ```powershell
 npm ci
@@ -118,7 +118,7 @@ $body = @{ profile = $demo.profile } | ConvertTo-Json -Depth 8
 
 Errors are `{"error": {"code", "message", "fields"}}`.
 
-Requests are limited to 600 a minute per session, and the server creates at most 120 new sessions a minute. Over the limit returns 429.
+Requests are limited to 600 a minute per session, and the server creates at most 120 new sessions a minute. Over the limit returns 429. Dates must fall between 2000 and 2100, and forecast dates within two years of the "as of" date.
 
 ## One schedule, used everywhere
 
@@ -149,6 +149,9 @@ If the fixed total cannot work, a **different total** is offered and labelled as
 - No interest, fees, new purchases or weekends are modelled.
 
 ## Limitations
+
+- `npm run start` listens on every network interface, so others on your network can reach the demo. On a shared network, run `npx next start -H 127.0.0.1 -p 3100`.
+- No Content-Security-Policy or HSTS header is set.
 
 - Fictional data and manual entry only. No issuer, bank or bureau integration.
 - No score prediction and no claim about what causes a score to change.

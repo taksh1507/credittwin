@@ -156,6 +156,7 @@
   .stack-table th, .stack-table td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 4px 12px; text-align: right; }
   .stack-table td::before { content: attr(data-label); color: var(--ink-soft); text-align: left; }
   .reveal .compare-table th, .reveal .compare-table td { padding: 8px 6px; font-size: 0.84rem; }
+  .compare-table.ledger th, .compare-table.ledger td { padding: 8px 4px; font-size: 0.8rem; }
 }
 
 .plan-list { list-style: none; padding: 0; display: grid; gap: 10px; }

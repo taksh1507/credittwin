@@ -2,7 +2,7 @@
 import { minimumsUnknown, type Path } from "./paths";
 import { addDays, diffDays, formatDate, monthEnd } from "./date";
 import { cardStateAt } from "./ledger";
-import { formatINR, formatPercent } from "./money";
+import { formatINR, formatPercent, sum } from "./money";
 import type { Profile } from "./types";
 import { usageFor, type Usage } from "./usage";
 
@@ -50,9 +50,17 @@ export interface Timing {
   headline: string;
   reasons: string[];
   cashRetained: { amount: bigint; days: number; until: string };
+  /** The advised schedule still leaves a problem, so it must not be presented as safe. */
+  unresolved: boolean;
 }
 
-const dueCovered = (path: Path) => path.minimums.every((m) => m.status !== "late" && m.status !== "unfunded");
+/** Every minimum is funded and posts by its due date. An already overdue balance is reported separately. */
+const dueCovered = (path: Path) =>
+  path.minimums.every(
+    (m) =>
+      m.status !== "unfunded" &&
+      (!m.required || sum(path.payments.filter((p) => p.cardId === m.cardId && p.postOn <= m.dueOn!).map((p) => p.amount)) >= m.required),
+  );
 
 export function compareTiming(profile: Profile, early: Path, wait: Path, settleOn: string): Timing {
   const at = (path: Path, date: string) =>
@@ -77,6 +85,9 @@ export function compareTiming(profile: Profile, early: Path, wait: Path, settleO
   const percent = (u: Usage) => (u.status === "ok" ? formatPercent(u.balance!, u.limit!) : "unknown");
   const keep = draftTotal > 0n && days > 0 ? `Waiting keeps ${formatINR(draftTotal)} in your account for ${days} more days.` : "";
 
+  const overdue = sum(profile.cards.map((c) => c.overdue));
+  if (overdue > 0n) reasons.push(`${formatINR(overdue)} is already overdue. Pay it now, whichever option you choose.`);
+
   const overdraws = early.cash.deficit > 0n;
   if (minimumsUnknown(profile)) {
     recommendation = "either";
@@ -94,10 +105,19 @@ export function compareTiming(profile: Profile, early: Path, wait: Path, settleO
     recommendation = "wait";
     headline = "Waiting protects more of your reserve";
     reasons.push(`Paying now ends up ${formatINR(early.cash.reserveGap)} below your reserve.`);
+  } else if (!dueCovered(wait) && dueCovered(early) && early.cash.reserveGap > 0n) {
+    recommendation = "either";
+    headline = "Each choice has a problem";
+    reasons.push(`Waiting misses a required payment, and paying early leaves you ${formatINR(early.cash.reserveGap)} below your reserve. Contact the card issuer.`);
   } else if (!dueCovered(wait) && dueCovered(early)) {
     recommendation = "pay_early";
     headline = "Pay early: waiting misses a required payment";
     reasons.push("On the waiting schedule at least one minimum is late or unfunded.");
+  } else if (early.cash.reserveGap > 0n) {
+    // Both schedules fall short by the same amount. An earlier reported balance does not justify that.
+    recommendation = "wait";
+    headline = "Do not pay early: your reserve is not protected";
+    reasons.push(`Both schedules end up ${formatINR(early.cash.reserveGap)} below your reserve. Waiting keeps the money available while you resolve it.`);
   } else if (!review) {
     recommendation = "wait";
     headline = "Waiting is a reasonable choice";
@@ -132,6 +152,10 @@ export function compareTiming(profile: Profile, early: Path, wait: Path, settleO
     headline = "Waiting is at least as good";
     reasons.push(keep);
   }
+  const advised = recommendation === "pay_early" ? early : wait;
+  const unresolved = advised.cash.reserveGap > 0n || !dueCovered(advised) || overdue > 0n;
+  if (recommendation === "wait" && wait.cash.reserveGap > 0n && !reasons.some((r) => r.startsWith("Both schedules")))
+    reasons.push(`Waiting does not make this safe: cash still falls ${formatINR(wait.cash.reserveGap)} below your reserve.`);
   if (profile.balanceBasis === "unknown")
     reasons.push(`Your issuer's balance basis is unknown, so the earlier balance (${percent(priorUsage)}) may still be what is shown.`);
   reasons.push("Estimate only. Acceptance, rejection, posting cutoffs and lender display times can differ.");
@@ -148,5 +172,6 @@ export function compareTiming(profile: Profile, early: Path, wait: Path, settleO
     headline,
     reasons: reasons.filter(Boolean),
     cashRetained: retained,
+    unresolved,
   };
 }

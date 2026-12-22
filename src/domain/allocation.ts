@@ -7,6 +7,7 @@ export interface Slot {
   limit: bigint;
   statement: bigint;
   floor: bigint; // required minimum that this split must respect
+  cap?: bigint; // most this split may pay the card, when below its balance
 }
 
 export type Split = Record<string, bigint>;
@@ -14,7 +15,7 @@ export type Split = Record<string, bigint>;
 /** Bounds: never above the balance; floors apply only when the total can actually cover them. */
 function bounds(slots: Slot[], total: bigint) {
   const floors = sum(slots.map((s) => clamp(s.floor, 0n, s.balance)));
-  return slots.map((s) => ({ ...s, lo: floors <= total ? clamp(s.floor, 0n, s.balance) : 0n, hi: s.balance }));
+  return slots.map((s) => ({ ...s, lo: floors <= total ? clamp(s.floor, 0n, s.balance) : 0n, hi: clamp(s.cap ?? s.balance, 0n, s.balance) }));
 }
 
 /** Largest pay(level) whose sum is <= total, for a pay function that rises with level. */
@@ -51,7 +52,7 @@ export function equalAmounts(slots: Slot[], total: bigint): Split {
 /** Bring the remaining balances to the same utilisation ratio, using exact integer comparisons. */
 export function equalUsage(slots: Slot[], total: bigint): Split {
   const items = bounds(slots, total);
-  const target = clamp(total, 0n, payable(slots));
+  const target = clamp(total, 0n, sum(items.map((s) => s.hi)));
   const SCALE = 10n ** 24n;
   const top = max(...items.map((s) => (s.balance * SCALE) / s.limit)) + 1n;
   // level is measured downwards from the highest ratio, so payments rise as level rises.

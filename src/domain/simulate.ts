@@ -12,7 +12,7 @@ import { compareTiming, REPORTING_RULES } from "./timing";
 import type { Draft, Profile } from "./types";
 import { usageFor } from "./usage";
 
-export const ENGINE_VERSION = "1.1.0";
+export const ENGINE_VERSION = "1.2.0";
 export const CHALLENGE_DELAY_DAYS = 7;
 
 export const ASSUMPTIONS = [
@@ -121,7 +121,7 @@ export function simulate(profile: Profile) {
     warnings.push(`${formatINR(unpaid)} of the billed amount would stay unpaid. Interest may apply and the interest-free period may be lost. Fees are unknown and not included.`);
 
   if (candidate.trimmed > 0n)
-    warnings.push(`${formatINR(candidate.trimmed)} of the proposal would overpay a card, because its minimum is due before the payment posts. Schedules leave that amount out.`);
+    warnings.push(`${formatINR(candidate.trimmed)} of the proposal would overpay a card, because a required amount has to be paid separately first. Schedules leave that amount out.`);
 
   const usage = usageFor(profile.cards, {});
   const dueDates = profile.cards.map((c) => c.dueOn).filter((d): d is string => !!d && d >= profile.asOf).sort();

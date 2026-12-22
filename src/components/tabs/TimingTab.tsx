@@ -15,7 +15,7 @@ export function TimingTab() {
   const shown = t.references.filter((r) => r.on >= profile.asOf || r.on === t.relevant).slice(0, 7);
   const amounts = (path: typeof result.cycle) =>
     path.payments.map((p) => `${rupees(p.amount)} to ${cardLabel({ id: p.cardId })} on ${formatDate(p.initiateOn)}`);
-  const tone = t.recommendation === "wait" ? "good" : t.recommendation === "pay_early" ? "warn" : "plain";
+  const tone = t.unresolved ? "warn" : t.recommendation === "wait" ? "good" : t.recommendation === "pay_early" ? "warn" : "plain";
 
   return (
     <div className="stack">

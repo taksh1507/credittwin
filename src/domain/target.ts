@@ -1,13 +1,13 @@
 // Reverse planning: from a chosen utilisation and date back to the payment, the gap and the first date.
 import { addDays, formatDate } from "./date";
-import { buildLedger, capacityFrom, postDate } from "./ledger";
+import { buildLedger, capacityFrom, cardName, postDate } from "./ledger";
 import { clamp, formatINR, formatPercent, min, positive, sum } from "./money";
 import { capacities, evaluatePath, minimumsUnknown, requiredPath, scheduleFor, type Path } from "./paths";
 import type { CashEvent, Draft, LedgerRow, Payment, Profile } from "./types";
 import { usageFor } from "./usage";
 
 export interface TargetPlan {
-  status: "met_already" | "feasible" | "at_risk" | "not_by_date" | "infeasible" | "missed_cutoff" | "blocked" | "no_target";
+  status: "met_already" | "met_at_risk" | "feasible" | "at_risk" | "not_by_date" | "infeasible" | "missed_cutoff" | "blocked" | "no_target";
   usageBps: number;
   postedBy: string;
   totalBalance: bigint;
@@ -78,10 +78,13 @@ export function planTarget(profile: Profile, events: CashEvent[]): TargetPlan {
     .sort();
   const firstStart = required === 0n ? profile.asOf : overCycleBy > 0n ? undefined : dates.find((d) => safe(replay(d)));
   const atDeadline = missed || required === 0n ? null : replay(latestStart);
-  const unsafeAnyway = !safe(requiredPath(profile, events, none));
+  const minimumsOnly = requiredPath(profile, events, none);
+  const unsafeAnyway = !safe(minimumsOnly);
+  const overdue = profile.cards.find((c) => c.overdue > 0n);
 
   let status: TargetPlan["status"];
-  if (required === 0n) status = "met_already";
+  // Reaching a usage figure says nothing about whether the dues and the reserve are safe.
+  if (required === 0n) status = unsafeAnyway || overdue ? "met_at_risk" : "met_already";
   else if (overCycleBy > 0n) status = "infeasible";
   else if (missed) status = "missed_cutoff";
   else if (firstStart && firstStart <= latestStart) status = "feasible";
@@ -96,7 +99,7 @@ export function planTarget(profile: Profile, events: CashEvent[]): TargetPlan {
   const offered = status === "feasible" || status === "not_by_date";
   const schedule = offered && firstStart ? scheduleFor(profile, [], firstStart, required, "Needed for your chosen target") : [];
   const additionalDues = positive(sum(schedule.map((p) => p.amount)) - required);
-  const shown = evaluatePath(profile, events, none, schedule.length ? schedule : (atDeadline?.payments ?? []));
+  const shown = evaluatePath(profile, events, none, schedule.length ? schedule : (atDeadline ?? minimumsOnly).payments);
   const horizon = shown.rows.filter((r) => r.type === "debit").at(-1) ?? shown.rows.at(-1)!;
 
   const best = totalBalance - maxByDate;
@@ -117,9 +120,19 @@ export function planTarget(profile: Profile, events: CashEvent[]): TargetPlan {
         : "A required minimum would be late or unfunded. Resolve that first.",
     );
   }
+  if (status === "met_at_risk") {
+    const breach = minimumsOnly.cash.firstBreach;
+    messages.push(
+      overdue
+        ? `The usage target is met, but this is not safe: ${cardName(overdue)} has ${formatINR(overdue.overdue)} overdue. Pay that first.`
+        : breach
+          ? `The usage target is met, but this is not safe: cash falls below ${formatINR(profile.reserve)} at ${breach.label} on ${formatDate(breach.date)}.`
+          : "The usage target is met, but this is not safe: a required minimum would be late or unfunded.",
+    );
+  }
   if (status === "infeasible")
     messages.push(`This is ${formatINR(overCycleBy)} more than the supplied cycle can fund with the reserve intact.`);
-  if (status !== "infeasible" && status !== "met_already" && status !== "at_risk") {
+  if (!["infeasible", "met_already", "met_at_risk", "at_risk"].includes(status)) {
     if (earliestPosting) messages.push(`Earliest modelled posting date: ${formatDate(earliestPosting)}.`);
     else messages.push("No date in the supplied events can fund this. Add later income to extend the forecast.");
   }
@@ -138,11 +151,11 @@ export function planTarget(profile: Profile, events: CashEvent[]): TargetPlan {
     gap: shortfall,
     overCycleBy,
     earliestPosting,
-    limitingRow: status === "at_risk" ? atDeadline!.cash.firstBreach : (byDate?.bindingRow ?? null),
+    limitingRow: status === "met_at_risk" ? minimumsOnly.cash.firstBreach : status === "at_risk" ? atDeadline!.cash.firstBreach : (byDate?.bindingRow ?? null),
     cashAfterHorizon: horizon.balance,
     horizonEnd: horizon.date,
     additionalDues,
-    bestBpsByDate: status === "feasible" || status === "met_already" ? null : bestBps,
+    bestBpsByDate: ["feasible", "met_already", "met_at_risk"].includes(status) ? null : bestBps,
     schedule,
     messages,
   };

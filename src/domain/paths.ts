@@ -91,8 +91,8 @@ export function mandatoryPayments(profile: Profile, existing: Payment[], only?: 
 }
 
 /**
- * Never pays a card more than it owes. A transfer that posts after the due date cannot count towards
- * the minimum, so when the two together exceed the balance, the later transfer is reduced.
+ * Never pays a card more than it owes. A required payment can come on top of the proposal (an overdue
+ * amount paid today, or a minimum the proposal posts too late to cover), so the proposal is reduced.
  * `stillNeeded` keeps room for minimums that are not scheduled yet.
  */
 function capToBalance(profile: Profile, payments: Payment[], stillNeeded: Record<string, bigint> = {}): Payment[] {
@@ -101,7 +101,7 @@ function capToBalance(profile: Profile, payments: Payment[], stillNeeded: Record
     const mine = out.filter((p) => p.cardId === card.id);
     let excess = sum(mine.map((p) => p.amount)) + (stillNeeded[card.id] ?? 0n) - card.current;
     const reducible = mine
-      .filter((p) => p.kind === "draft" && card.dueOn !== null && p.postOn > card.dueOn)
+      .filter((p) => p.kind === "draft")
       .sort((a, b) => b.postOn.localeCompare(a.postOn));
     for (const p of reducible) {
       if (excess <= 0n) break;
@@ -225,10 +225,18 @@ export function capacities(profile: Profile, events: CashEvent[]) {
   };
 }
 
-/** Split `amount` over the cards' balances: equal utilisation when limits are known, else by card order. */
+/**
+ * Split `amount` over the cards. Billed amounts are cleared before newer spending is touched, since an
+ * unpaid bill can attract charges. Within that, utilisation is evened out when limits are known.
+ */
 function spread(profile: Profile, paid: Payment[], floors: Record<string, bigint>, amount: bigint): Split {
   const slots = slotsFor(profile, paid, floors);
-  if (slots) return equalUsage(slots, amount);
+  if (slots) {
+    const billed = sum(slots.map((s) => s.statement));
+    return amount < billed
+      ? equalUsage(slots.map((s) => ({ ...s, cap: s.statement })), amount)
+      : equalUsage(slots.map((s) => ({ ...s, floor: max(s.floor, s.statement) })), amount);
+  }
   let left = amount;
   return Object.fromEntries(
     profile.cards.map((c) => {
@@ -283,7 +291,11 @@ export function cyclePaths(profile: Profile, events: CashEvent[], draft: Draft):
   // Waiting: identical end allocation per card, paid on income day, minimums still on time.
   const endByCard = Object.fromEntries(profile.cards.map((c) => [c.id, sum(early.payments.filter((p) => p.cardId === c.id).map((p) => p.amount))]));
   const none: Draft = { initiateOn: profile.asOf, total: 0n, byCard: {} };
-  const forced = mandatoryPayments(profile, [], late);
+  // An overdue amount never waits.
+  const forced = [
+    ...mandatoryPayments(profile, [], late),
+    ...mandatoryPayments(profile, []).filter((p) => p.kind === "overdue" && !late.has(p.cardId)),
+  ];
   const settlement = profile.cards
     .map((c) => ({ c, amount: positive(endByCard[c.id] - sum(forced.filter((p) => p.cardId === c.id).map((p) => p.amount))) }))
     .filter((x) => x.amount > 0n)

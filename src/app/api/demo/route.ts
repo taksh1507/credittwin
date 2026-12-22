@@ -2,6 +2,7 @@ import { z } from "zod";
 import { blankProfile, sampleProfile } from "@/domain/sample";
 import { handle, json, readBody } from "@/server/http";
 import { listPlans } from "@/server/plans";
+import { LIMITS, rateLimit } from "@/server/rate-limit";
 import { createSession, endSession, findSession, readToken } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ const schema = z.object({ action: z.enum(["resume", "reset_draft", "blank_draft"
 export const POST = handle(async (request: Request) => {
   const { action } = await readBody(request, schema);
   let session = await findSession(request);
+  if (session) rateLimit(`session:${session.id}`, LIMITS.session);
   const expired = !session && readToken(request) !== null;
   if (action === "clear_session" && session) {
     await endSession(session.id);

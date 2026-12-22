@@ -67,9 +67,13 @@ function requiredFromDraft(profile: Profile, events: CashEvent[], draft: Draft, 
 
 /** Move money from surplus to shortfall; trim or top up so the split sums to `total`. */
 function fit(profile: Profile, proposal: Record<string, bigint>, floors: Record<string, bigint>, total: bigint) {
-  // A transfer posting after the due date must leave room for the minimum paid separately.
-  const cap = (c: Profile["cards"][number]) =>
-    c.dueOn && postDate(profile, profile.draft.initiateOn) > c.dueOn ? positive(c.current - (c.minimumDue ?? 0n)) : c.current;
+  // Leave room for required payments made separately: the minimum when this transfer posts after the
+  // due date, or an overdue amount that is paid today, before a later transfer.
+  const post = postDate(profile, profile.draft.initiateOn);
+  const cap = (c: Profile["cards"][number]) => {
+    if (c.dueOn && post > c.dueOn) return positive(c.current - (c.minimumDue ?? 0n));
+    return post > postDate(profile, profile.asOf) ? positive(c.current - c.overdue) : c.current;
+  };
   const split: Record<string, bigint> = Object.fromEntries(
     profile.cards.map((c) => [c.id, clamp(proposal[c.id] ?? 0n, floors[c.id] ?? 0n, cap(c))]),
   );
@@ -135,7 +139,7 @@ export function smallestRepair(profile: Profile, events: CashEvent[]): Repair {
   };
 
   const overpays = (extra: bigint) =>
-    `As entered, ${formatINR(extra)} would overpay a card: its minimum is due before this payment posts and has to be paid separately.`;
+    `As entered, ${formatINR(extra)} would overpay a card, because a required amount has to be paid separately first.`;
   const same = attempt(draft.total);
   if (same) {
     const moved = movedBetween(draft.byCard, same.proposed.byCard, ids) / 2n;

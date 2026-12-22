@@ -45,7 +45,7 @@ function check(profile: Profile, stress: Stress, lag: number, snapshotOn: string
       gap: missing.reduce((a, m) => a + (m.outstandingAfterDraft ?? 0n), 0n),
     },
     snapshot: { ok: snapshotOn === null || postDate(p, p.draft.initiateOn) <= snapshotOn, row: null, gap: 0n },
-    target: { ok: !goal || ["feasible", "met_already"].includes(goal.status), row: goal?.limitingRow ?? null, gap: goal?.gap ?? 0n },
+    target: { ok: !goal || ["feasible", "met_already", "met_at_risk"].includes(goal.status), row: goal?.limitingRow ?? null, gap: goal?.gap ?? 0n },
   };
 }
 
@@ -112,13 +112,14 @@ export function stressReport(profile: Profile): StressReport {
   const events = applyStress(profile, profile.stress);
   const on = profile.stress.emergency.on;
   const room = (rows: LedgerRow[]) => {
-    // An expense on `on` is debited before that day's payments, so every row dated `on` or later moves.
+    // An expense on `on` is debited before that day's income and payments, so it comes out of the balance
+    // carried into the day as well as moving every later row.
     const after = rows.filter((r) => r.date >= on);
     const before = rows.filter((r) => r.date < on).at(-1) ?? rows[0];
-    const tight = after.reduce((a, r) => (r.balance < a.balance ? r : a), after[0] ?? before);
+    const tight = after.reduce((a, r) => (r.balance < a.balance ? r : a), before);
     const spare = tight.balance - profile.reserve;
     const earlierOk = rows.every((r) => !r.belowReserve);
-    return { tight, forReserve: earlierOk && spare >= 0n ? spare : null, forZero: tight.balance >= 0n ? positive(tight.balance) : null };
+    return { tight, forReserve: earlierOk && spare >= 0n ? spare : null, forZero: rows.every((r) => !r.negative) ? positive(tight.balance) : null };
   };
   // The planned schedule includes the income-day top-up; spending that money is not spare.
   const planned = room(cyclePaths(profile, events, profile.draft).early.rows);

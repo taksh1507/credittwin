@@ -1,6 +1,6 @@
 // Validation at the system boundary. Wire money is a decimal string of paise; the engine gets BigInt.
 import { z } from "zod";
-import { isIsoDate } from "./date";
+import { addDays, isIsoDate } from "./date";
 import { MAX_PAISE, sum } from "./money";
 import type { Profile } from "./types";
 
@@ -10,7 +10,13 @@ export const paise = z
   .refine((v) => /^\d{1,19}$/.test(v) && BigInt(v) <= MAX_PAISE, "Amount is too large")
   .transform((v) => BigInt(v));
 
-export const isoDate = z.string().refine(isIsoDate, "Enter a valid date");
+export const isoDate = z
+  .string()
+  .refine(isIsoDate, "Enter a valid date")
+  .refine((v) => v >= "2000-01-01" && v <= "2100-12-31", "Enter a date between 2000 and 2100");
+
+/** How far ahead a forecast may reach. Reporting dates are listed one by one, so this bounds the work. */
+export const MAX_FORECAST_DAYS = 731;
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, "Use letters, numbers, - or _");
 const text = z.string().trim().min(1).max(60);
 
@@ -75,6 +81,17 @@ export const profileSchema = z
     p.events.forEach((e, i) => {
       if (e.on < p.asOf) issue(["events", i, "on"], "Events before the current date are already in opening cash");
     });
+
+    const latest = isIsoDate(p.asOf) ? addDays(p.asOf, MAX_FORECAST_DAYS) : "";
+    const tooFar = (path: (string | number)[], date: string | null | undefined) => {
+      if (latest && date && date > latest) issue(path, "Choose a date within two years of the current date");
+    };
+    p.events.forEach((e, i) => tooFar(["events", i, "on"], e.on));
+    p.cards.forEach((c, i) => tooFar(["cards", i, "dueOn"], c.dueOn));
+    tooFar(["reviewOn"], p.reviewOn);
+    tooFar(["draft", "initiateOn"], p.draft.initiateOn);
+    tooFar(["target", "postedBy"], p.target?.postedBy);
+    tooFar(["stress", "emergency", "on"], p.stress.emergency.on);
 
     p.cards.forEach((c, i) => {
       if (c.statementDue !== null && c.statementDue > c.current)

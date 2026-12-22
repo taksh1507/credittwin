@@ -4,7 +4,7 @@
   "private": true,
   "description": "Payment decision workspace for two credit cards. Fictional data only.",
   "engines": {
-    "node": ">=20.9"
+    "node": ">=20.19"
   },
   "scripts": {
     "setup": "node scripts/db.mjs start && prisma generate && node scripts/ensure-db.mjs && prisma migrate deploy",
