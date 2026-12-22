@@ -1,5 +1,9 @@
-import { PlanList } from "@/components/PlanList";
+import { Progress } from "@/components/views/Progress";
 
 export default function Page() {
-  return <PlanList />;
+  return (
+    <div className="wrap page">
+      <Progress />
+    </div>
+  );
 }

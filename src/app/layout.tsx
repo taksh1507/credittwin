@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/manrope";
 import { Shell } from "@/components/Shell";
-import { StoreProvider } from "@/components/state";
-import "./globals.css";
-import "./views.css";
-import "./simple.css";
+import { StoreProvider } from "@/components/store";
+import "./design.css";
+import "./app.css";
 
 export const metadata: Metadata = {
-  title: "CreditTwin — test a payment before you make it",
-  description: "A fictional demo that shows what a card payment split does to dues, cash and utilisation.",
+  title: "CreditTwin — build a better credit score, starting with a plan",
+  description: "Plan card payments around your cash and due dates, and check what actually happened. A fictional demo.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f2742" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#103d34" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

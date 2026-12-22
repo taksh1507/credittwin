@@ -1,93 +1,138 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, RequestError } from "../api";
-import { useStore } from "../state";
-import { Loading } from "../ui";
-import { emptyForm, fromProfile, problems, today, toProfile, type Form } from "./form";
-import { CardsStep, ChoiceStep, MoneyStep, TodayStep } from "./steps";
+import { Check, ArrowLeft } from "lucide-react";
+import { todayInIndia } from "@/domain/scores";
+import { RequestError } from "../api";
+import { Arrow, Skeleton } from "../kit/ui";
+import { useStore } from "../store";
+import { calculate } from "../useSim";
+import { emptyForm, fromProfile, problems, toProfile, type Form } from "./form";
+import { CardsStep } from "./CardsStep";
+import { CashStep, ChoiceStep, MoneyStep } from "./steps";
 
 const STEPS = [
-  ["Your money today", "What do you have right now?"],
-  ["Money in and out", "What comes in and goes out before your card bills?"],
-  ["Your credit cards", "Copy these from your card app or statement."],
-  ["Your choice", "How much do you want to pay today?"],
+  { name: "Cash & reserve", title: "How much can you use?", lead: "Start with your balance and the cash you want to keep untouched." },
+  { name: "Income & bills", title: "What’s coming up?", lead: "Include your next salary and any bills you need to pay." },
+  { name: "Credit cards", title: "Add your cards", lead: "Use your latest statement. Select a card to edit its details." },
+  { name: "Payment choice", title: "How much to pay?", lead: "Choose where to start. You can adjust your plan later." },
 ];
 
 export function Wizard() {
-  const { profile, setProfile } = useStore();
-  const editing = useSearchParams().get("edit") === "1";
+  const store = useStore();
   const router = useRouter();
-  const [form, setForm] = useState<Form | null>(null);
-  const [step, setStep] = useState(0);
+  const wanted = Number(useSearchParams().get("step") ?? "1");
+  const step = Number.isInteger(wanted) && wanted >= 1 && wanted <= 4 ? wanted - 1 : 0;
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(step);
+  const { booting, dataSet, ws, startPersonal } = store;
 
   useEffect(() => {
-    if (profile && !form) queueMicrotask(() => setForm(editing ? fromProfile(profile) : emptyForm()));
-  }, [profile, form, editing]);
-  if (!profile || !form) return <Loading />;
+    if (!booting && dataSet !== "personal") startPersonal();
+  }, [booting, dataSet, startPersonal]);
 
-  const asOf = editing ? profile.asOf : today();
-  const patch = (change: Partial<Form>) => setForm({ ...form, ...change });
-  const go = (next: number) => {
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    heading.current?.focus();
+  }, [step]);
+
+  if (booting || dataSet !== "personal" || !ws) return <div className="wrap top"><Skeleton label="Opening your details…" /></div>;
+
+  const editing = ws.ready;
+  const base = editing ? ws.original : ws.profile;
+  const asOf = editing ? base.asOf : todayInIndia();
+  const form: Form = ws.form ?? (editing ? fromProfile(ws.original) : emptyForm());
+  const patch = (change: Partial<Form>) => {
     setErrors([]);
-    setStep(next);
-    setTimeout(() => heading.current?.focus(), 0);
+    store.patch({ form: { ...form, ...change } });
+  };
+  const go = (index: number) => {
+    setErrors([]);
+    router.push(`/start?step=${index + 1}`);
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const found = problems(form, step, asOf);
-    if (found.length) return setErrors(found);
-    if (step < STEPS.length - 1) return go(step + 1);
+    if (step < 3) {
+      const found = problems(form, step, asOf);
+      return found.length ? setErrors(found) : go(step + 1);
+    }
+    for (let index = 0; index < 4; index++) {
+      const found = problems(form, index, asOf);
+      if (!found.length) continue;
+      if (index !== step) router.push(`/start?step=${index + 1}`);
+      return setErrors(found);
+    }
     setBusy(true);
     try {
-      const next = toProfile(form, { ...profile, asOf }, editing);
-      const result = await api.simulate(next);
+      const next = toProfile(form, { ...base, asOf }, editing);
+      const result = await calculate(next);
       // In "suggest" mode the server's safe payment becomes the proposal.
       if (form.mode === "suggest") next.draft = result.suggestion.draft;
-      setProfile(() => next);
-      router.push("/plan");
+      store.finish(next, form);
+      router.push("/health");
     } catch (error) {
       const failure = error as RequestError;
-      setErrors(Object.values(failure.fields ?? {}).length ? Object.values(failure.fields) : [failure.message]);
+      if (failure.status === 401) store.expire();
+      const fields = Object.values(failure.fields ?? {});
+      setErrors(fields.length ? fields : [failure.message]);
       setBusy(false);
     }
   };
 
   const props = { form, patch, asOf };
   return (
-    <form className="wizard" onSubmit={submit} noValidate>
-      <ol className="progress-steps" aria-label="Progress">
-        {STEPS.map(([name], i) => (
-          <li key={name} className={i === step ? "now" : i < step ? "done" : ""} aria-current={i === step ? "step" : undefined}>
-            <span>{i < step ? "✓" : i + 1}</span>
-            <small>{name}</small>
-          </li>
-        ))}
-      </ol>
-      <section className="panel">
-        <h1 ref={heading} tabIndex={-1}>{STEPS[step][0]}</h1>
-        <p className="lead">{STEPS[step][1]}</p>
-        {step === 0 && <TodayStep {...props} />}
-        {step === 1 && <MoneyStep {...props} />}
-        {step === 2 && <CardsStep {...props} />}
-        {step === 3 && <ChoiceStep {...props} />}
-        {errors.length > 0 && (
-          <div className="banner bad" role="alert">
-            <ul>{errors.map((m) => <li key={m}>{m}</li>)}</ul>
+    <div className="wrap">
+      <div className="grid wiz">
+        <aside className="side">
+          <h2>Your credit profile</h2>
+          <ol className="top steplist" aria-label="Progress">
+            {STEPS.map(({ name }, i) => (
+              <li key={name}>
+                <button type="button" className={`step ${i === step ? "sel" : i < step ? "past" : ""}`} aria-current={i === step ? "step" : undefined} disabled={i > step && !editing} onClick={() => go(i)}>
+                  <span className="mark">{i < step ? <Check size={16} aria-hidden="true" /> : i + 1}</span>
+                  <b>{name}</b>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="line sm">Use sample amounts to explore the planner. Leave out account and card numbers.</div>
+        </aside>
+        <form className="box wizmain" onSubmit={submit} noValidate>
+          <div className="between">
+            <div className="label">Step {step + 1} of 4</div>
+            <div className="stepper" style={{ width: "36%" }} aria-hidden="true">
+              {STEPS.map((s, i) => <span key={s.name} className={i <= step ? "done" : ""} />)}
+            </div>
           </div>
-        )}
-        <div className="wizard-actions">
-          {step > 0 ? <button type="button" className="btn big-btn" onClick={() => go(step - 1)}>← Back</button> : <span />}
-          <button type="submit" className="btn primary big-btn" disabled={busy}>
-            {step < STEPS.length - 1 ? "Next →" : busy ? "Working…" : "Show my advice"}
-          </button>
-        </div>
-      </section>
-    </form>
+          <h1 ref={heading} tabIndex={-1}>{STEPS[step].title}</h1>
+          <p>{STEPS[step].lead}</p>
+          <div className="top">
+            {step === 0 && <CashStep {...props} />}
+            {step === 1 && <MoneyStep {...props} />}
+            {step === 2 && <CardsStep {...props} />}
+            {step === 3 && <ChoiceStep {...props} onEditCards={() => go(2)} />}
+          </div>
+          {errors.length > 0 && (
+            <div className="top">
+              <div className="notice warn" role="alert">
+                <ul className="errors">{errors.map((m) => <li key={m}>{m}</li>)}</ul>
+              </div>
+            </div>
+          )}
+          <div className="between line">
+            {step > 0 ? <button type="button" className="link" onClick={() => go(step - 1)}><ArrowLeft size={16} aria-hidden="true" /> Back</button> : <Link href={editing ? "/health" : "/score"} className="link"><ArrowLeft size={16} aria-hidden="true" /> Back</Link>}
+            <button type="submit" className="btn" disabled={busy}>
+              {step < 3 ? "Continue" : busy ? "Working…" : "See credit health"} <Arrow />
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

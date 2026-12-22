@@ -1,118 +1,172 @@
 "use client";
 
-import { useId } from "react";
-import { cardRow, moneyRow, type CardRow, type Form, type MoneyRow } from "./form";
+import { useState } from "react";
+import { Banknote, CreditCard, Home, Landmark, Plus, Receipt } from "lucide-react";
+import { formatINR, parseRupees, toRupeeInput } from "@/domain/money";
+import { formatDate } from "@/domain/date";
+import { Waves } from "../kit/art";
+import { DateField, MoneyField, SelectField } from "../kit/fields";
+import { plural } from "../kit/format";
+import { Notice } from "../kit/ui";
+import { moneyRow, type Form, type MoneyRow } from "./form";
 
-interface Props {
+export interface StepProps {
   form: Form;
   patch: (change: Partial<Form>) => void;
   asOf: string;
 }
 
-function Ask(props: { label: string; help?: string; value: string; onChange: (v: string) => void; money?: boolean; type?: "text" | "date"; min?: string }) {
-  const id = useId();
-  const input = (
-    <input
-      id={id}
-      type={props.type ?? "text"}
-      inputMode={props.money ? "decimal" : undefined}
-      autoComplete="off"
-      min={props.min}
-      value={props.value}
-      aria-describedby={props.help ? `${id}-help` : undefined}
-      onChange={(e) => props.onChange(e.target.value)}
-    />
-  );
-  return (
-    <div className="field">
-      <label htmlFor={id}>{props.label}</label>
-      {props.money ? <div className="money-input"><span aria-hidden="true">₹</span>{input}</div> : input}
-      {props.help && <small id={`${id}-help`} className="muted">{props.help}</small>}
-    </div>
-  );
-}
+/** The questions keep rupee text; money fields speak paise. */
+export const asPaise = (text: string) => (text.trim() ? (parseRupees(text)?.toString() ?? null) : null);
+export const asText = (paise: string | null) => (paise === null ? "" : toRupeeInput(paise));
 
-export function TodayStep({ form, patch }: Props) {
+export function CashStep({ form, patch }: StepProps) {
+  const cash = parseRupees(form.cash);
+  const reserve = parseRupees(form.reserve || "0") ?? 0n;
+  const left = cash === null ? null : cash - reserve;
   return (
-    <div className="ask-grid">
-      <Ask label="Money in your bank today" money value={form.cash} onChange={(cash) => patch({ cash })} />
-      <Ask label="Safety money you never want to touch" help="For emergencies. Leave empty if none." money value={form.reserve} onChange={(reserve) => patch({ reserve })} />
-    </div>
+    <>
+      <div className="two phoneStack">
+        <MoneyField label="Bank balance today" value={asPaise(form.cash)} onChange={(v) => patch({ cash: asText(v) })} />
+        <MoneyField label="Emergency reserve" value={asPaise(form.reserve)} onChange={(v) => patch({ reserve: asText(v) })} optional hint="Leave empty if none." />
+      </div>
+      <div className="box dark top" role="status">
+        <Waves />
+        <div className="label">Before upcoming bills</div>
+        <div className="big mt">{left === null ? "—" : formatINR(left > 0n ? left : 0n)}</div>
+        <p className="mt">
+          {left === null
+            ? "Enter your balance to see what is left after the reserve."
+            : left < 0n
+              ? `Your reserve is ${formatINR(-left)} more than your balance, so that amount is not yet safe. You can still continue.`
+              : `We’ve set aside ${formatINR(reserve)}. Next, we’ll account for your bills before estimating a payment.`}
+        </p>
+      </div>
+    </>
   );
 }
 
 const KINDS: [MoneyRow["kind"], string][] = [
-  ["salary", "💰 Salary"],
-  ["other_income", "➕ Other income"],
-  ["essential", "🏠 Rent and bills"],
-  ["emi", "🏦 Loan EMI"],
-  ["other_expense", "🧾 Other expense"],
+  ["salary", "Salary"],
+  ["essential", "Rent & bills"],
+  ["emi", "Loan EMI"],
+  ["other_income", "Other income"],
+  ["other_expense", "Other expense"],
 ];
+const kindName = (k: MoneyRow["kind"]) => KINDS.find(([v]) => v === k)![1];
+const ICON = { salary: Banknote, other_income: Banknote, essential: Home, emi: Landmark, other_expense: Receipt } as const;
+const TONE = { salary: "", other_income: "", essential: "blue", emi: "orange", other_expense: "purple" } as const;
+const isIncome = (k: MoneyRow["kind"]) => k === "salary" || k === "other_income";
 
-export function MoneyStep({ form, patch, asOf }: Props) {
+export function MoneyStep({ form, patch, asOf }: StepProps) {
+  const [open, setOpen] = useState<string | null>(null);
   const update = (key: string, change: Partial<MoneyRow>) => patch({ money: form.money.map((r) => (r.key === key ? { ...r, ...change } : r)) });
+  const incomes = form.money.filter((r) => isIncome(r.kind) && r.amount.trim() && r.on);
+  const add = () => {
+    const row = moneyRow("essential");
+    patch({ money: [...form.money, row] });
+    setOpen(row.key);
+  };
+
   return (
     <>
-      <p className="muted">Fill what applies. Empty rows are ignored.</p>
-      {form.money.map((r, i) => (
-        <fieldset key={r.key} className="row-card">
-          <legend className="sr-only">Row {i + 1}</legend>
-          <div className="field">
-            <label htmlFor={`kind-${r.key}`}>What is it?</label>
-            <select id={`kind-${r.key}`} value={r.kind} onChange={(e) => update(r.key, { kind: e.target.value as MoneyRow["kind"] })}>
-              {KINDS.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-            </select>
-          </div>
-          <Ask label="Amount" money value={r.amount} onChange={(amount) => update(r.key, { amount })} />
-          <Ask label="Next date" type="date" min={asOf} value={r.on} onChange={(on) => update(r.key, { on })} />
-          <label className="check"><input type="checkbox" checked={r.monthly} onChange={(e) => update(r.key, { monthly: e.target.checked })} /> Also next month</label>
-          <button type="button" className="btn ghost small" onClick={() => patch({ money: form.money.filter((x) => x.key !== r.key) })}>Remove</button>
-        </fieldset>
-      ))}
-      <button type="button" className="btn" onClick={() => patch({ money: [...form.money, moneyRow("essential")] })}>+ Add another</button>
+      <div className="list">
+        {form.money.length === 0 && <p>No entries. You can continue without income or bills.</p>}
+        {form.money.map((r, i) => {
+          const Icon = ICON[r.kind as keyof typeof ICON];
+          const amount = parseRupees(r.amount);
+          const editing = open === r.key;
+          return (
+            <div key={r.key}>
+              <button type="button" className="eventrow between" aria-expanded={editing} onClick={() => setOpen(editing ? null : r.key)}>
+                <span className="row">
+                  <span className={`ico ${TONE[r.kind as keyof typeof TONE]}`} aria-hidden="true"><Icon size={20} /></span>
+                  <span>
+                    <b>{kindName(r.kind)}</b>
+                    <small className="block">{r.on ? `${formatDate(r.on, true)}${r.monthly ? " · Monthly" : ""}` : "Add amount and date"}</small>
+                  </span>
+                </span>
+                <b className={isIncome(r.kind) ? "green" : ""}>{amount === null || !r.amount.trim() ? "Add" : `${isIncome(r.kind) ? "+" : "−"}${formatINR(amount)}`}</b>
+              </button>
+              {editing && (
+                <fieldset className="editor">
+                  <legend className="sr-only">Entry {i + 1}</legend>
+                  <div className="two phoneStack">
+                    <SelectField label="Type" value={r.kind} onChange={(v) => update(r.key, { kind: v as MoneyRow["kind"] })} options={KINDS} />
+                    <MoneyField label="Amount" value={asPaise(r.amount)} onChange={(v) => update(r.key, { amount: asText(v) })} optional />
+                    <DateField label="Next date" value={r.on} min={asOf} onChange={(on) => update(r.key, { on })} />
+                  </div>
+                  <label className="row checkline"><input type="checkbox" checked={r.monthly} onChange={(e) => update(r.key, { monthly: e.target.checked })} /> Repeats next month</label>
+                  <div className="between">
+                    <button type="button" className="link red" onClick={() => patch({ money: form.money.filter((x) => x.key !== r.key) })}>Remove entry</button>
+                    <button type="button" className="btn out mini" onClick={() => setOpen(null)}>Done</button>
+                  </div>
+                </fieldset>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="top"><button type="button" className="btn out mini full" onClick={add}>Add an entry <Plus size={16} aria-hidden="true" /></button></div>
+      {incomes.length > 1 && (
+        <div className="top">
+          <SelectField
+            label="Which income could arrive late?"
+            value={incomes.some((r) => r.key === form.delayedKey) ? form.delayedKey : (incomes.find((r) => r.kind === "salary") ?? incomes[0]).key}
+            onChange={(delayedKey) => patch({ delayedKey })}
+            options={incomes.map((r) => [r.key, `${kindName(r.kind)} · ${formatDate(r.on)}`])}
+          />
+        </div>
+      )}
     </>
   );
 }
 
-export function CardsStep({ form, patch, asOf }: Props) {
-  const update = (id: string, change: Partial<CardRow>) => patch({ cards: form.cards.map((c) => (c.id === id ? { ...c, ...change } : c)) });
-  const free = ["A", "B", "C", "D"].find((id) => !form.cards.some((c) => c.id === id));
-  return (
-    <>
-      {form.cards.map((c, i) => (
-        <fieldset key={c.id} className="card-box">
-          <legend>💳 Card {i + 1}</legend>
-          <div className="ask-grid">
-            <Ask label="Card name" help="Optional, for example HDFC" value={c.name} onChange={(name) => update(c.id, { name })} />
-            <Ask label="Total you owe now" money value={c.owed} onChange={(owed) => update(c.id, { owed })} />
-            <Ask label="Card limit" help="Shows how much of it you use" money value={c.limit} onChange={(limit) => update(c.id, { limit })} />
-            <Ask label="This month's bill" help="Empty means the same as what you owe" money value={c.bill} onChange={(bill) => update(c.id, { bill })} />
-            <Ask label="Minimum due" money value={c.minimum} onChange={(minimum) => update(c.id, { minimum })} />
-            <Ask label="Due date" type="date" min={asOf} value={c.dueOn} onChange={(dueOn) => update(c.id, { dueOn })} />
-            <Ask label="Already late amount" help="Only if you missed a payment" money value={c.overdue} onChange={(overdue) => update(c.id, { overdue })} />
-          </div>
-          {form.cards.length > 1 && <button type="button" className="btn ghost small" onClick={() => patch({ cards: form.cards.filter((x) => x.id !== c.id) })}>Remove this card</button>}
-        </fieldset>
-      ))}
-      {free && <button type="button" className="btn" onClick={() => patch({ cards: [...form.cards, cardRow(free)] })}>+ Add another card</button>}
-    </>
-  );
-}
-
-export function ChoiceStep({ form, patch }: Props) {
+export function ChoiceStep({ form, patch, asOf, onEditCards }: StepProps & { onEditCards: () => void }) {
+  const owed = form.cards.reduce((a, c) => a + (parseRupees(c.owed || "0") ?? 0n), 0n);
+  const wanted = parseRupees(form.own || "0") ?? 0n;
+  const reserve = parseRupees(form.reserve || "0") ?? 0n;
   const option = (mode: Form["mode"], title: string, text: string) => (
-    <label className={`big-choice ${form.mode === mode ? "selected" : ""}`}>
+    <label className={`choice ${form.mode === mode ? "sel" : ""}`}>
       <input type="radio" name="mode" checked={form.mode === mode} onChange={() => patch({ mode })} />
-      <span><strong>{title}</strong><small>{text}</small></span>
+      <span className="radio" aria-hidden="true" />
+      <span>
+        <b className="h3">{title}</b>
+        <p>{text}</p>
+      </span>
     </label>
   );
   return (
-    <>
-      <div className="choices">
-        {option("suggest", "✨ Suggest it for me", "The most you can safely pay today")}
-        {option("own", "✏️ I have an amount", "Check the amount I have in mind")}
+    <div className="stack">
+      <fieldset className="stack bare">
+        <legend className="sr-only">How should the payment be chosen?</legend>
+        {option("suggest", "Suggest an amount", `Estimate a payment after bills and your ${formatINR(reserve)} reserve.`)}
+        {option("own", "Try my own amount", "Check a budget you already have in mind.")}
+      </fieldset>
+      {form.mode === "own" && (
+        <div>
+          <MoneyField label="Amount you want to pay" value={asPaise(form.own)} onChange={(v) => patch({ own: asText(v) })} />
+          {wanted > owed && (
+            <div className="top stack gap">
+              <Notice tone="warn">That is more than you owe on your cards ({formatINR(owed)}).</Notice>
+              <button type="button" className="btn out mini" onClick={() => patch({ own: toRupeeInput(owed) })}>Use {formatINR(owed)}</button>
+            </div>
+          )}
+        </div>
+      )}
+      <DateField label="Day you would pay" value={form.payOn || asOf} min={asOf} onChange={(v) => patch({ payOn: v === asOf ? "" : v })} />
+      <div className="line">
+        <div className="between item">
+          <div className="row">
+            <div className="ico" aria-hidden="true"><CreditCard size={20} /></div>
+            <div>
+              <b>{plural(form.cards.length, "card")}</b>
+              <small>{formatINR(owed)} owed across {form.cards.length === 1 ? "it" : "your cards"}</small>
+            </div>
+          </div>
+          <button type="button" className="link" onClick={onEditCards}>Edit</button>
+        </div>
       </div>
-      {form.mode === "own" && <Ask label="Amount you want to pay today" money value={form.own} onChange={(own) => patch({ own })} />}
-    </>
+    </div>
   );
 }

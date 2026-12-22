@@ -1,5 +1,6 @@
-import { PlanDetail } from "@/components/PlanDetail";
+import { redirect } from "next/navigation";
 
+/** Saved plans moved to /plans. Old links keep working. */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  return <PlanDetail id={(await params).id} />;
+  redirect(`/plans/${encodeURIComponent((await params).id)}`);
 }

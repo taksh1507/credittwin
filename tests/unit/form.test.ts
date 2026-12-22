@@ -9,7 +9,7 @@ const filled = (): Form => ({
   cash: "50000",
   reserve: "5000",
   money: [{ key: "1", kind: "salary", amount: "70000", on: "2027-01-30", monthly: true }],
-  cards: [{ id: "A", name: "HDFC", owed: "40000", limit: "50000", bill: "", minimum: "2000", dueOn: "2027-02-04", overdue: "" }],
+  cards: [{ id: "A", name: "HDFC", owed: "40000", limit: "50000", bill: "", minimum: "2000", dueOn: "2027-02-04", overdue: "", paid: "", sharesWith: "", combined: false }],
 });
 const base = { ...sampleProfile(), asOf: "2027-01-10" };
 

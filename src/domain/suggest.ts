@@ -1,4 +1,4 @@
-// The payment to suggest today: as much of the bill as cash safely allows, split so every due is met.
+// The payment to suggest: as much of the bill as cash safely allows, split so every due is met.
 import { equalUsage } from "./allocation";
 import { clamp, min, sum } from "./money";
 import { capacities, minimumsUnknown, requiredPath, slotsFor } from "./paths";
@@ -25,7 +25,12 @@ export function splitAmount(profile: Profile, amount: bigint): Record<string, bi
   );
 }
 
-const draftOf = (profile: Profile, byCard: Record<string, bigint>): Draft => ({ initiateOn: profile.asOf, total: sum(Object.values(byCard)), byCard });
+/** The suggestion keeps the day the person chose to pay; the replay below checks it on that day. */
+const draftOf = (profile: Profile, byCard: Record<string, bigint>): Draft => ({
+  initiateOn: profile.draft.initiateOn > profile.asOf ? profile.draft.initiateOn : profile.asOf,
+  total: sum(Object.values(byCard)),
+  byCard,
+});
 
 function isSafe(profile: Profile, events: CashEvent[], draft: Draft): boolean {
   const path = requiredPath(profile, events, draft);

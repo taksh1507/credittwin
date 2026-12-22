@@ -69,6 +69,8 @@ export interface StressReport {
     spareForZero: bigint | null;
     /** The same limit if the income-day top-up is skipped. */
     spareWithoutTopUp: bigint | null;
+    /** The limit replayed with the planned payments unchanged: lowest balance at it, and ₹1 above it. */
+    replay: { atLimit: bigint; oneRupeeAbove: bigint } | null;
     breakRow: LedgerRow | null;
   };
   lag: Boundary[];
@@ -122,7 +124,12 @@ export function stressReport(profile: Profile): StressReport {
     return { tight, forReserve: earlierOk && spare >= 0n ? spare : null, forZero: rows.every((r) => !r.negative) ? positive(tight.balance) : null };
   };
   // The planned schedule includes the income-day top-up; spending that money is not spare.
-  const planned = room(cyclePaths(profile, events, profile.draft).early.rows);
+  const schedule = cyclePaths(profile, events, profile.draft).early;
+  const planned = room(schedule.rows);
+  const lowestWith = (extra: bigint) =>
+    buildLedger(profile, [...events, { id: "boundary", kind: "emergency", on, amount: extra }], schedule.payments)
+      .reduce((a, r) => (r.balance < a ? r.balance : a), profile.openingCash);
+  const limit = planned.forReserve;
   const path: Path = requiredPath(profile, events, profile.draft);
   const required = room(buildLedger(profile, events, path.payments));
   const fromToday = capacityFrom(buildLedger(profile, events, path.payments), profile.reserve, on);
@@ -141,6 +148,7 @@ export function stressReport(profile: Profile): StressReport {
       spareForReserve: planned.forReserve,
       spareForZero: planned.forZero,
       spareWithoutTopUp: required.forReserve,
+      replay: limit === null ? null : { atLimit: lowestWith(limit), oneRupeeAbove: lowestWith(limit + 100n) },
       breakRow: planned.tight,
     },
     lag,

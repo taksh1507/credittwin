@@ -1,7 +1,9 @@
 // Plan persistence: server recalculation, immutable snapshots, ownership and idempotency.
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { observationProblem, observationSchema, planProgress, type StoredObservation } from "@/domain/evidence";
+import { actionProgress, observationProblem, observationSchema, planProgress, type StoredObservation } from "@/domain/evidence";
+import { sum } from "@/domain/money";
+import { dataSetSchema } from "@/domain/scores";
 import { parseProfile, profileSchema, toWire } from "@/domain/schema";
 import { simulate } from "@/domain/simulate";
 import type { Payment, Profile } from "@/domain/types";
@@ -16,6 +18,7 @@ export const planRequestSchema = z.object({
   label: z.string().trim().min(1).max(80),
   parentPlanId: z.uuid().nullable().default(null),
   idempotencyKey: key,
+  dataSet: dataSetSchema.default("personal"),
 });
 
 export const observationRequestSchema = z.object({ idempotencyKey: key, observation: observationSchema });
@@ -72,6 +75,7 @@ export async function createPlan(sessionId: string, request: z.output<typeof pla
     const plan = await db.plan.create({
       data: {
         sessionId,
+        dataSet: request.dataSet,
         parentId: parent?.id ?? null,
         revision: parent ? parent.revision + 1 : 1,
         label: request.label,
@@ -107,18 +111,49 @@ export async function listPlans(sessionId: string) {
   const plans = await db.plan.findMany({
     where: { sessionId },
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { observations: true } } },
+    include: { actions: true, observations: true },
   });
-  return plans.map((p) => ({
-    id: p.id,
-    parentId: p.parentId,
-    revision: p.revision,
-    label: p.label,
-    schedule: p.schedule,
-    totalPaise: p.totalPaise.toString(),
-    createdAt: p.createdAt.toISOString(),
-    observations: p._count.observations,
-  }));
+  return plans.map((p) => {
+    const progress = actionProgress(paymentsOf(p), observationsOf(p));
+    const input = p.input as { stress?: { delayDays?: number; emergency?: { amount?: string } }; cards?: unknown[] };
+    const next = progress.filter((a) => a.remainingToInitiate > 0n).map((a) => a.initiateOn).sort()[0] ?? null;
+    return {
+      id: p.id,
+      parentId: p.parentId,
+      dataSet: p.dataSet,
+      revision: p.revision,
+      label: p.label,
+      schedule: p.schedule,
+      totalPaise: p.totalPaise.toString(),
+      createdAt: p.createdAt.toISOString(),
+      observations: p.observations.length,
+      cardCount: new Set(p.actions.map((a) => a.cardId)).size,
+      paidPaise: sum(progress.map((a) => a.initiated)).toString(),
+      postedPaise: sum(progress.map((a) => a.posted)).toString(),
+      actionCount: progress.length,
+      actionsPaid: progress.filter((a) => a.remainingToInitiate === 0n).length,
+      nextOn: next,
+      delayDays: input.stress?.delayDays ?? 0,
+      expensePaise: input.stress?.emergency?.amount ?? "0",
+    };
+  });
+}
+
+/** Removes a plan, its evidence, and the later versions that were revised from it. */
+export async function deletePlan(sessionId: string, id: string) {
+  if (!z.uuid().safeParse(id).success) throw notFound();
+  const all = await db.plan.findMany({ where: { sessionId }, select: { id: true, parentId: true } });
+  if (!all.some((p) => p.id === id)) throw notFound();
+  const doomed = new Set([id]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const p of all)
+      if (p.parentId && doomed.has(p.parentId) && !doomed.has(p.id)) {
+        doomed.add(p.id);
+        grew = true;
+      }
+  }
+  await db.plan.deleteMany({ where: { sessionId, id: { in: [...doomed] } } });
 }
 
 type PlanRecord = Prisma.PlanGetPayload<{ include: { actions: true; observations: true } }>;
@@ -139,6 +174,7 @@ export async function getPlan(sessionId: string, id: string) {
   const progress = planProgress(profile, paymentsOf(plan), observationsOf(plan));
   return {
     id: plan.id,
+    dataSet: plan.dataSet,
     parentId: plan.parentId,
     revision: plan.revision,
     label: plan.label,

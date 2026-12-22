@@ -1,5 +1,9 @@
-import { Answer } from "@/components/answer/Answer";
+import { Plan } from "@/components/views/PlanView";
 
 export default function Page() {
-  return <Answer />;
+  return (
+    <div className="wrap page">
+      <Plan />
+    </div>
+  );
 }

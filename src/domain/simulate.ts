@@ -2,6 +2,7 @@
 import { clearSmallestBill, equalAmounts, equalUsage, type Split } from "./allocation";
 import { formatDate } from "./date";
 import { findings, horizonWarnings } from "./findings";
+import { concentrateSplit } from "./scenario";
 import { applyStress, cardName, cardStateAt } from "./ledger";
 import { formatINR, sum } from "./money";
 import { capacities, cyclePaths, requiredPath, slotsFor, type Path } from "./paths";
@@ -45,15 +46,7 @@ function challenge(profile: Profile) {
   const slots = slotsFor(profile, [], {});
   const event = profile.events.find((e) => e.id === stress.salaryEventId);
   if (!slots || !event || profile.cards.length < 2 || profile.draft.total === 0n) return null;
-  const ratioSorted = [...slots].sort((a, b) => Number(b.balance * a.limit - a.balance * b.limit) || a.cardId.localeCompare(b.cardId));
-  let left = profile.draft.total;
-  const concentrate: Split = Object.fromEntries(
-    ratioSorted.map((s) => {
-      const pay = left < s.balance ? left : s.balance;
-      left -= pay;
-      return [s.cardId, pay];
-    }),
-  );
+  const { split: concentrate, order: ratioSorted } = concentrateSplit(slots, profile.draft.total);
   const first = profile.cards.find((c) => c.id === ratioSorted[0].cardId)!;
   const options = [
     option(

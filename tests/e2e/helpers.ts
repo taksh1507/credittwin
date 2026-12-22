@@ -16,40 +16,41 @@ export async function noOverflow(page: Page, where: string) {
   expect(scroll, `horizontal overflow on ${where}`).toBeLessThanOrEqual(width);
 }
 
-export async function shot(page: Page, name: string) {
-  const project = page.viewportSize()!.width < 700 ? "mobile" : "desktop";
-  await page.screenshot({ path: `docs/screenshots/${project}-${name}.png`, animations: "disabled", scale: "css" });
+/** Waits until nothing is loading or being recalculated. */
+export async function settled(page: Page) {
+  await expect(page.locator(".skeleton, .stale")).toHaveCount(0);
+  await expect(page.getByText("Calculating…")).toHaveCount(0);
 }
 
-export const advice = (page: Page) => page.getByRole("region", { name: "Our advice" });
+export async function shot(page: Page, name: string) {
+  const project = page.viewportSize()!.width < 700 ? "mobile" : "desktop";
+  await settled(page);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `docs/screenshots/${project}-${name}.png`, fullPage: true, animations: "disabled", scale: "css" });
+}
 
 export async function openHome(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Show me an example" })).toBeEnabled();
+  await expect(page.getByRole("main").getByRole("button", { name: "Try demo" })).toBeEnabled();
 }
 
-/** The example profile's advice page. */
-export async function openExample(page: Page) {
+export async function openDemo(page: Page) {
   await openHome(page);
-  await page.getByRole("button", { name: "Show me an example" }).click();
-  await expect(advice(page)).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Try demo" }).click();
+  await expect(page.getByRole("heading", { name: "Credit health", level: 1 })).toBeVisible();
+  await settled(page);
 }
 
-export const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name }).click();
-
-/** Opens one of the questions and returns its answer area. */
-export async function ask(page: Page, question: string) {
-  const button = page.getByRole("button", { name: question });
-  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
-  return page.getByRole("region", { name: question });
+export async function visit(page: Page, path: string, heading: string | RegExp) {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+  await settled(page);
 }
 
-export const QUESTIONS = [
-  "What if my salary comes late?",
-  "What if I get a surprise expense?",
-  "Should I pay now or wait for salary?",
-  "How do I use less of my card limit?",
-  "What if I split the money differently?",
-];
-
-export const next = (page: Page) => page.getByRole("button", { name: "Next →" }).click();
+/** The header links on wide screens, the floating bar on phones. */
+export const nav = (page: Page, name: "Health" | "Plan" | "Simulate" | "Stress" | "Progress" | "Saved") => {
+  const long = { Health: "Credit health", Plan: "Improvement plan", Simulate: "Simulator", Stress: "Stress tests", Progress: "Progress", Saved: "Saved plans" }[name];
+  return page.viewportSize()!.width <= 840
+    ? page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name }).click()
+    : page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: long }).click();
+};

@@ -19,6 +19,8 @@ export const observationSchema = z
     z.object({ type: z.literal("balance"), cardId: ref, balance: paise, reportedOn: isoDate, viewedOn: isoDate, source }),
     z.object({ type: z.literal("loan_status"), loan: source, status: z.enum(["closed", "active"]), reportedOn: isoDate, viewedOn: isoDate, source }),
     z.object({ type: z.literal("score"), value: z.number().int().min(300).max(900), bureau: source, observedOn: isoDate }),
+    // Corrections are appended too: a reversal withdraws an earlier record without rewriting it.
+    z.object({ type: z.literal("reversal"), targetId: ref }),
   ])
   .superRefine((o, ctx) => {
     if ("viewedOn" in o && o.viewedOn < o.reportedOn)
@@ -37,6 +39,15 @@ export type EvidenceStatus =
   | "predates_plan"
   | "recorded"
   | "review_flag";
+
+const reversedIds = (observations: StoredObservation[]) =>
+  new Set(observations.flatMap((o) => (o.data.type === "reversal" ? [o.data.targetId] : [])));
+
+/** The records that still count: everything except reversals and what they withdrew. */
+export function effective(observations: StoredObservation[]) {
+  const reversed = reversedIds(observations);
+  return observations.filter((o) => o.data.type !== "reversal" && !reversed.has(o.id));
+}
 
 export interface Assessment {
   status: EvidenceStatus;
@@ -59,9 +70,10 @@ export interface ActionProgress {
 }
 
 export function actionProgress(actions: Payment[], observations: StoredObservation[]): ActionProgress[] {
+  const live = effective(observations);
   return actions.map((a) => {
     const of = (type: "initiation" | "posting") =>
-      observations.flatMap((o) => (o.data.type === type && o.data.actionId === a.id ? [o.data] : []));
+      live.flatMap((o) => (o.data.type === type && o.data.actionId === a.id ? [o.data] : []));
     const initiated = sum(of("initiation").map((o) => o.amount));
     const postings = of("posting");
     const posted = sum(postings.map((o) => o.amount));
@@ -82,7 +94,23 @@ export function actionProgress(actions: Payment[], observations: StoredObservati
 }
 
 /** Returns why a new observation is not allowed, or null. */
-export function observationProblem(profile: Profile, actions: Payment[], existing: StoredObservation[], next: Observation): { field: string; message: string } | null {
+export function observationProblem(profile: Profile, actions: Payment[], all: StoredObservation[], next: Observation): { field: string; message: string } | null {
+  const existing = effective(all);
+  if (next.type === "reversal") {
+    const target = existing.find((o) => o.id === next.targetId);
+    if (!target) return { field: "targetId", message: "That record does not exist or was already withdrawn" };
+    const rest = existing.filter((o) => o.id !== next.targetId).map((o) => o.data);
+    if (target.data.type === "initiation") {
+      const id = target.data.actionId;
+      const mine = rest.flatMap((d) => ((d.type === "initiation" || d.type === "posting") && d.actionId === id ? [d] : []));
+      for (const { on } of mine.filter((d) => d.type === "posting")) {
+        const upTo = (type: "initiation" | "posting") => sum(mine.filter((d) => d.type === type && d.on <= on).map((d) => d.amount));
+        if (upTo("posting") > upTo("initiation"))
+          return { field: "targetId", message: "Withdraw the posting record first: it depends on this payment" };
+      }
+    }
+    return null;
+  }
   if (next.type === "initiation" || next.type === "posting") {
     const progress = actionProgress(actions, existing).find((a) => a.actionId === next.actionId);
     if (!progress) return { field: "actionId", message: "That payment is not part of this plan" };
@@ -109,9 +137,11 @@ export function observationProblem(profile: Profile, actions: Payment[], existin
   return null;
 }
 
-export function assess(profile: Profile, actions: Payment[], observations: StoredObservation[], item: StoredObservation): Assessment {
+export function assess(profile: Profile, actions: Payment[], all: StoredObservation[], item: StoredObservation): Assessment {
+  const observations = effective(all);
   const o = item.data;
   const none = { predicted: null, difference: null };
+  if (o.type === "reversal") return { ...none, status: "recorded", message: "An earlier record was withdrawn." };
   if (o.type === "initiation" || o.type === "posting") {
     const action = actions.find((a) => a.id === o.actionId)!;
     const planned = o.type === "initiation" ? action.initiateOn : action.postOn;
@@ -160,22 +190,24 @@ export function assess(profile: Profile, actions: Payment[], observations: Store
 
 export function planProgress(profile: Profile, actions: Payment[], observations: StoredObservation[]) {
   const ordered = [...observations].sort((a, b) => a.seq - b.seq);
-  const timeline = ordered.map((o) => ({ ...o, assessment: assess(profile, actions, ordered, o) }));
+  const reversed = reversedIds(ordered);
+  const live = effective(ordered);
+  const timeline = ordered.map((o) => ({ ...o, reversed: reversed.has(o.id), assessment: assess(profile, actions, ordered, o) }));
   const progress = actionProgress(actions, ordered);
-  const latestSeen = ordered
+  const latestSeen = live
     .flatMap((o) => ("viewedOn" in o.data ? [o.data.viewedOn] : "on" in o.data ? [o.data.on] : []))
     .sort()
     .at(-1) ?? profile.asOf;
 
   const cards = profile.cards.map((c) => {
-    const posted = ordered.flatMap((o) => {
+    const posted = live.flatMap((o) => {
       if (o.data.type !== "posting") return [];
       const id = o.data.actionId;
       return actions.find((a) => a.id === id)?.cardId === c.id ? [o.data] : [];
     });
     const byDue = sum(posted.filter((p) => !c.dueOn || p.on <= c.dueOn).map((p) => p.amount));
     const total = sum(posted.map((p) => p.amount));
-    const latestBalance = timeline.filter((t) => t.data.type === "balance" && t.data.cardId === c.id).at(-1) ?? null;
+    const latestBalance = timeline.filter((t) => !t.reversed && t.data.type === "balance" && t.data.cardId === c.id).at(-1) ?? null;
     const minimum: "met" | "pending" | "not_confirmed_by_due" | "unknown" =
       c.minimumDue === null || c.dueOn === null ? "unknown"
       : byDue >= c.minimumDue ? "met"

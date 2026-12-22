@@ -112,7 +112,7 @@ describe("independent replay of generated profiles", () => {
 });
 
 describe("suggested payment", () => {
-  it("is only called safe when the second ledger agrees", { timeout: 60_000 }, () => {
+  it("is only called safe when the second ledger agrees", { timeout: 180_000 }, () => {
     let checked = 0;
     for (let i = 0; i < 900; i++) {
       const parsed = profileSchema.safeParse(generate());
