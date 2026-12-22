@@ -25,9 +25,9 @@ const html = `<!doctype html><meta charset="utf-8"><style>
   figure { margin: 0 0 14pt; break-inside: avoid; } img { width: 100%; border: 1px solid #d8d2c4; }
   figcaption { font-size: 9pt; color: #56657d; margin-top: 3pt; } .shots { break-before: page; }
 </style>${body}<section class="shots"><h2>Screens from the tested build</h2>
-${figure("desktop-02-advice", "The answer first: what to pay, and three yes-or-no checks.")}
-${figure("desktop-05-combined-shock", "Late salary plus an emergency: the app offers a different total and fixes it in one tap.")}
-${figure("desktop-08-saved-plan", "A saved plan is a to-do list.")}
+${figure("desktop-07-health", "Credit health: usage, the next payment and how it relates to a score.")}
+${figure("desktop-15-late-salary", "A late salary: what runs short, and the smallest fix.")}
+${figure("desktop-21-checklist", "A saved plan is a payment checklist.")}
 </section>`;
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? "chrome" });

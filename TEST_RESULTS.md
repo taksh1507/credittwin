@@ -1,6 +1,6 @@
 # Test results
 
-Run on 22 December 2026.
+Run on 23 December 2026.
 
 ## Environment
 
@@ -14,10 +14,12 @@ Windows 11 Home (build 26300) · Node.js 24.18.0 · npm 11.16.0 · PostgreSQL 18
 |---|---|---|
 | Lint | `npm run lint` | no errors |
 | Types | `npm run typecheck` | no errors |
-| Unit | `npm test` | 130 passed: acceptance, edge and invariant tests, audit and release regressions, hand-worked scenarios, an independent replay of 600 generated profiles, request hardening, the step-by-step form, and the suggested payment |
-| Integration (real PostgreSQL, `credittwin_test`) | `npm run test:integration` | 17 passed |
+| Unit | `npm test` | 144 passed |
+| Integration (real PostgreSQL, `credittwin_test`) | `npm run test:integration` | 24 passed |
 | Production build | `npm run build` | succeeded |
-| Browser, against the production server | `npm run test:e2e` | 16 passed: 8 tests at 1440×900 and at 360×780 mobile emulation |
+| Browser, against the production server | `npm run test:e2e` | 26 passed: 13 tests at 1440×900 and at 360×780 mobile emulation, including no sideways scroll at 390, 768 and 1024 px |
+
+The steps were run in this order as one chain, against a temporary PostgreSQL cluster.
 
 One warning appears: Prisma says `package.json#prisma` is deprecated and will be removed in Prisma 7. It has no effect on version 6.
 
@@ -26,6 +28,8 @@ One warning appears: Prisma says `package.json#prisma` is deprecated and will be
 Run on the release-audit version, before the screens were redesigned (not repeated since): the archive was extracted into an empty folder, then `npm ci`, `npm run setup` (new cluster on port 54332) and `npm run check` succeeded with 125 unit, 17 integration and 16 browser tests. The built app was also started and probed: another session gets 404 for a saved plan, no session 401, cross-origin 403, oversized body 413, rapid requests 429, and a stopped database gives a generic 500 with a reference number.
 
 ## Checked by hand
+
+These checks were made on the version before the credit health redesign.
 
 - Saved rows survived a PostgreSQL stop and start (52 sessions, 7 plans, 28 actions, 56 observations before and after).
 - The PowerShell API example calls (session, calculate, save, read) worked against the production server.
@@ -89,13 +93,21 @@ Each was reproduced by a failing test or probe before being changed.
 | A request body without a declared length was read in full before the size check | Reading stops at the limit |
 | The ledger's last column was cut off at 360 px | Tighter columns on narrow screens |
 
+## Credit health redesign
+
+The interface was rebuilt around 22 screens, with manual score entries (migration `20261222120000_scores_and_datasets`), separate sample and personal data, and a panel explaining how the plan relates to credit health. The browser tests were rewritten.
+
+One engine change: a suggested payment now keeps the chosen pay date. It made the slowest test (900 generated profiles) take about 55 seconds instead of 37 when run alone, so its limit was raised from 60 to 180 seconds.
+
+The screens were compared with the design by eye, not pixel by pixel. During one browser run the server logged one error for a test that still passed; its cause was not confirmed.
+
 ## Screenshots (`docs/screenshots`, `desktop-` and `mobile-`)
 
-| The ₹1 difference | Combined shock | Saved plan |
+| Credit health | Late salary | Payment checklist |
 |---|---|---|
-| ![₹1 short](docs/screenshots/mobile-04-one-rupee-short.png) | ![shock](docs/screenshots/mobile-05-combined-shock.png) | ![saved plan](docs/screenshots/mobile-08-saved-plan.png) |
+| ![credit health](docs/screenshots/mobile-07-health.png) | ![late salary](docs/screenshots/mobile-15-late-salary.png) | ![checklist](docs/screenshots/mobile-21-checklist.png) |
 
-![the advice page](docs/screenshots/desktop-02-advice.png)
+![the improvement plan](docs/screenshots/desktop-09-plan.png)
 
 ## Dependency advisories
 
@@ -106,7 +118,7 @@ Each was reproduced by a failing test or probe before being changed.
 - `docker-compose.yml` (no Docker daemon on the build machine).
 - The `npm run setup` private-cluster script on Linux (CI uses its own PostgreSQL server).
 - macOS (Linux is covered by CI only); Firefox, Safari and Edge; a physical phone.
-- Screen reader use, a full keyboard pass of every screen, and measured colour contrast. A keyboard test covers the late salary question, its slider and the one-tap fix.
+- Screen reader use, a full keyboard pass of every screen, and measured colour contrast. A keyboard test covers the late salary slider and its fix.
 - The loading spinner is not asserted by a test.
 - Month and leap-year handling is unit tested, not exercised through the interface.
 - Load testing, and security testing beyond the listed API tests.

@@ -1,34 +1,35 @@
 # CreditTwin
 
-Know what to pay on your credit cards. Answer four short steps (bank money, income and bills, up to four cards, an amount or "suggest it for me") and CreditTwin says which card to pay, how much and when, then shows what happens to minimum dues, cash, card limit use and reporting dates.
+Improve your credit health with a plan. Enter your cash, bills and cards (or try the fictional sample) and CreditTwin shows how much of your card limit you are using, what to pay and when, what could go wrong, and how to check the result against your next statement and credit report. Entering a credit score is optional.
 
-All data is fictional. No bank or bureau is connected, no money moves and no credit score is predicted.
+All sample data is fictional. No bank or bureau is connected, no money moves and no credit score is calculated or predicted.
 
-## The problem and the opening decision
+## How this helps a credit score
 
-"Use less of your limit" hides an important difference. The sample user, Asha, has ₹15,000 to pay early. Putting all of it on Card A, or splitting it ₹12,500 / ₹2,500, both leave **55%** combined usage. If her salary is a week late:
+Two habits matter to credit health, and the app is built around them: paying on time, and using less of your limits. **How this helps your score**, on Credit health and on the improvement plan, shows both with your own dates and figures, then asks you to record the score from your next report. It cannot say how many points a plan adds, or whether a score will change.
+
+## The problem and the ₹1 challenge
+
+"Use less of your limit" hides an important difference. The sample user has ₹15,000 to pay early. Putting all of it on Card A, or splitting it ₹12,500 / ₹2,500, both leave **55%** combined usage. If salary is a week late:
 
 | | All to Card A | Split |
 |---|---|---|
 | Card B minimum | ₹1,500 still needed | covered |
 | Cash after dues | ₹3,500 (₹1,500 below reserve) | ₹5,000 |
 
-The advice page answers three questions first (will I miss a payment, will my bank run short, how much of my limit is used), then lets the user ask "what if" questions, including this comparison and a one-tap fix.
+## Screens
 
-## Six features and the code behind them
+| Address | Screen |
+|---|---|
+| `/`, `/score`, `/start` | Home, optional score, four questions (cash, income and bills, cards, payment choice) |
+| `/health`, `/health/utilisation` | Credit health (with or without a score) and card utilisation |
+| `/plan` | Improvement plan and payment calendar |
+| `/simulator`, `/simulator/split`, `/simulator/timing`, `/simulator/goal` | Compare, split and ₹1 fix, pay now or wait, utilisation goal |
+| `/stress`, `/stress/salary`, `/stress/expense` | Stress tests, late salary, extra expense |
+| `/progress`, `/progress/score`, `/progress/statements` | Score history, record a score, check statements |
+| `/plans`, `/plans/:id` | Saved plans and payment checklist |
 
-| Feature | Engine function | What the user sees (`src/components`) |
-|---|---|---|
-| Same amount, different consequences | `simulate` (`src/domain/simulate.ts`), `requiredPath` (`paths.ts`) | "What if I split the money differently?" (`answer/Choices.tsx`) |
-| Smallest correction | `smallestRepair` (`repair.ts`) | "Fix it for me" (`answer/Choices.tsx`) |
-| Reverse planning from a goal | `planTarget` (`target.ts`) | "How do I use less of my card limit?" |
-| Stress tests and breaking points | `stressReport` (`stress.ts`) | "Late salary" and "surprise expense" (`answer/WhatIf.tsx`) |
-| Waiting as a valid choice | `cyclePaths` (`paths.ts`), `compareTiming` (`timing.ts`) | "Should I pay now or wait for salary?" |
-| Verify the forecast | `planProgress`, `assess` (`evidence.ts`) | Saved plan to-do list (`PlanDetail.tsx`, `EvidenceForms.tsx`) |
-
-The payment suggested to the user comes from `suggestPayment` (`suggest.ts`): as much of the bill as cash allows, checked by replaying the ledger.
-
-Supporting: `buildLedger` and `capacityFrom` (`ledger.ts`), `equalUsage` (`allocation.ts`), `findings` (`findings.ts`), `usageFor` (`usage.ts`).
+The calculations are in `src/domain`: `simulate.ts`, `paths.ts` (payment schedules), `suggest.ts` (suggested payment), `repair.ts` (smallest correction), `target.ts` (goals), `stress.ts`, `timing.ts`, `evidence.ts` (statement checks), `scores.ts` (manual score entries) and `scenario.ts` (trial changes). The screens are in `src/components/views`.
 
 ## Local setup (Windows PowerShell)
 
@@ -59,7 +60,9 @@ Open http://localhost:3100.
 - Own server: copy `.env.example` to `.env`, set `DATABASE_URL`, run `npm run setup`.
 - Docker: `docker-compose.yml` is provided but **has not been run** (no Docker daemon on the build machine).
 
-There is no separate seed step. The fictional sample is `src/domain/sample.ts`, and each new session starts from it.
+There is no separate seed step. The fictional sample is in `src/domain/sample.ts` and `src/domain/demo.ts`. Sample score entries are added only when someone chooses **Try demo**.
+
+If you set up before the redesign, run `npm run db:migrate` to add the score history migration.
 
 ## Commands
 
@@ -69,7 +72,7 @@ There is no separate seed step. The fictional sample is `src/domain/sample.ts`, 
 | `npm run lint`, `npm run typecheck` | ESLint, strict TypeScript |
 | `npm test` | Unit, acceptance, edge and invariant tests (no database) |
 | `npm run test:integration` | API and database tests in a separate `credittwin_test` database |
-| `npm run build` then `npm run test:e2e` | Browser tests against the production server (desktop and 360 px) |
+| `npm run build` then `npm run test:e2e` | Browser tests against the production server (desktop and 360 px); also retakes `docs/screenshots` |
 | `npm run check` | All of the above |
 | `npm run package` | Creates `CreditTwin_Source.zip` |
 
@@ -81,7 +84,7 @@ Browser (React)  ──JSON, money as paise strings──▶  Route handlers (sr
                                                        ▼
                                        Pure engine (src/domain, BigInt paise)
                                                        │
-                                       Prisma ▶ PostgreSQL (saved plans, evidence)
+                                       Prisma ▶ PostgreSQL (plans, evidence, scores)
 ```
 
 - The engine imports no UI, database or network code, so it is testable on its own.
@@ -93,23 +96,27 @@ Browser (React)  ──JSON, money as paise strings──▶  Route handlers (sr
 | Table | Holds | Notes |
 |---|---|---|
 | `Session` | SHA-256 digest of the cookie token, expiry | the token itself is never stored |
-| `Plan` | immutable input and forecast snapshot, engine and rule versions, parent revision | unique `(sessionId, idempotencyKey)` |
+| `Plan` | immutable input and forecast snapshot, engine and rule versions, parent revision, sample or personal | unique `(sessionId, idempotencyKey)` |
 | `PlanAction` | each planned transfer | money in `BIGINT` paise |
+| `ScoreEntry` | manual score, bureau, report date, sample or personal | unique per session, data set, bureau and date; 300 to 900 |
 | `Observation` | appended evidence, in sequence | unique `(planId, idempotencyKey)` and `(planId, seq)` |
 
 Database triggers reject `UPDATE` on `Plan`, `PlanAction` and `Observation`. Deleting a session cascades.
 
 ## API
 
-All POSTs need `Content-Type: application/json`, a same-origin request and a body under 64 KB. The session is an `HttpOnly`, `SameSite=Strict` cookie.
+All POSTs and PUTs need `Content-Type: application/json`, a same-origin request and a body under 64 KB. The session is an `HttpOnly`, `SameSite=Strict` cookie.
 
 | Route | Purpose |
 |---|---|
-| `POST /api/demo` `{"action": "resume" \| "reset_draft" \| "blank_draft" \| "clear_session"}` | create or resume a session |
+| `POST /api/demo` `{"action": "resume" \| "load_demo" \| "reset_demo" \| "clear_personal" \| "clear_session" \| "reset_draft" \| "blank_draft"}` | create, resume or reset a session |
 | `POST /api/simulate` `{profile}` | calculate; writes nothing |
-| `POST /api/plans` `{profile, schedule, label, parentPlanId?, idempotencyKey}` | recalculate and save (201, or 200 on retry) |
-| `GET /api/plans/:id` | plan and evidence; 404 for missing or someone else's |
-| `POST /api/plans/:id/observations` `{idempotencyKey, observation}` | append evidence |
+| `GET /api/plans` | list this session's plans |
+| `POST /api/plans` `{profile, schedule, label, parentPlanId?, dataSet?, idempotencyKey}` | recalculate and save (201, or 200 on retry) |
+| `GET /api/plans/:id`, `DELETE /api/plans/:id` | read or delete (with later versions); 404 for missing or someone else's |
+| `POST /api/plans/:id/observations` `{idempotencyKey, observation}` | append evidence, or withdraw a record |
+| `GET /api/scores`, `POST /api/scores` `{dataSet, bureau, reportDate, score, replace?}` | list or add score entries; 409 if that date exists |
+| `PUT /api/scores/:id`, `DELETE /api/scores/:id` | edit or delete an entry |
 
 ```powershell
 $base = "http://localhost:3100"
@@ -155,20 +162,21 @@ If the fixed total cannot work, a **different total** is offered and labelled as
 - `npm run start` listens on every network interface, so others on your network can reach the demo. On a shared network, run `npx next start -H 127.0.0.1 -p 3100`.
 - No Content-Security-Policy or HSTS header is set.
 
-- Fictional data and manual entry only. No issuer, bank or bureau integration.
+- Manual entry only. No issuer, bank or bureau integration.
 - No score prediction and no claim about what causes a score to change.
+- Reporting dates are illustrative and are not checked against any lender.
 - The forecast ends with the supplied events; the app warns when the horizon is incomplete.
 - One bank account, up to four cards. The split comparison with a late salary needs at least two cards.
 - Sessions are a demo boundary, not user accounts. Rate limits are held in memory by one server process; several instances would need a shared store or a proxy limit.
-- On Linux, the tests run in CI against its own PostgreSQL server; the private-cluster setup script has not been run there.
+- The private-cluster setup script has not been run on Linux.
 - Tested in Chrome only. No screen reader or automated contrast audit was run.
+- Between about 840 and 1170 px wide, the header hides the "Sample data" / "Your entries" label.
 - Reporting and card rules come from the project brief and were not re-checked against the live sources.
 
 ## Data retention and reset
 
 - A session lasts 7 days. Expired sessions and their data are deleted when a new session is created.
-- **Reset → Use the example** restores the sample figures and keeps saved plans.
-- **Reset → Delete and start over** permanently deletes that session's plans and evidence.
+- Sample data and your own entries are kept separately. The header menu offers **Reset sample data**, **Delete my entries** and **Delete everything**.
 - Unsaved edits live in the browser tab's `sessionStorage`.
 - Server logs record only a random reference and an error class.
 - To erase everything: `npm run db:stop`, then delete `.data` and `.env`.
