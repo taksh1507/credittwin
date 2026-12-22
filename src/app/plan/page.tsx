@@ -1,10 +1,5 @@
-import { Suspense } from "react";
-import { Workspace } from "@/components/Workspace";
+import { Answer } from "@/components/answer/Answer";
 
 export default function Page() {
-  return (
-    <Suspense>
-      <Workspace />
-    </Suspense>
-  );
+  return <Answer />;
 }

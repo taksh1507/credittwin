@@ -7,9 +7,9 @@ import { useStore } from "./state";
 import { Modal } from "./ui";
 
 const NAV = [
-  { href: "/", label: "My credit health" },
-  { href: "/plan", label: "My action plan" },
-  { href: "/progress", label: "My progress" },
+  { href: "/", label: "Home" },
+  { href: "/plan", label: "My advice" },
+  { href: "/progress", label: "My saved plans" },
 ];
 
 function StatusBanner() {
@@ -44,7 +44,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { result, status, restart, plans } = useStore();
   const [assumptions, setAssumptions] = useState(false);
   const [reset, setReset] = useState(false);
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const active = (href: string) => (href === "/" ? path === "/" || path === "/start" : path.startsWith(href));
 
   const choose = async (action: "reset_draft" | "clear_session") => {
     setReset(false);
@@ -62,7 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
           <span className="demo-pill">Fictional demo</span>
           <div className="topbar-actions">
-            <button type="button" className="btn ghost small" onClick={() => setAssumptions(true)}>Assumptions</button>
+            <button type="button" className="btn ghost small" onClick={() => setAssumptions(true)}>How it works</button>
             <button type="button" className="btn ghost small" onClick={() => setReset(true)}>Reset</button>
           </div>
           <nav aria-label="Primary">
@@ -103,18 +103,18 @@ export function Shell({ children }: { children: ReactNode }) {
         <ul className="plain-list muted">{result?.trace.map((t) => <li key={t}>{t}</li>)}</ul>
       </Modal>
 
-      <Modal open={reset} title="Reset the demo" onClose={() => setReset(false)}>
+      <Modal open={reset} title="Start again" onClose={() => setReset(false)}>
         <div className="choice">
           <div>
-            <h3>Reset the experiment</h3>
-            <p className="muted">Restores the sample inputs. Your {plans.length} saved plan(s) and their history stay.</p>
+            <h3>Go back to the example</h3>
+            <p className="muted">Fills in the example figures. Your {plans.length} saved plan(s) stay.</p>
           </div>
-          <button type="button" className="btn primary" onClick={() => choose("reset_draft")}>Reset inputs</button>
+          <button type="button" className="btn primary" onClick={() => choose("reset_draft")}>Use the example</button>
         </div>
         <div className="choice">
           <div>
-            <h3>Clear the session</h3>
-            <p className="muted">Permanently deletes this session&apos;s saved plans and evidence. This cannot be undone.</p>
+            <h3>Delete everything</h3>
+            <p className="muted">Permanently deletes your saved plans. This cannot be undone.</p>
           </div>
           <button type="button" className="btn danger" onClick={() => choose("clear_session")}>Delete and start over</button>
         </div>

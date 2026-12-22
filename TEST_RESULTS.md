@@ -14,7 +14,7 @@ Windows 11 Home (build 26300) · Node.js 24.18.0 · npm 11.16.0 · PostgreSQL 18
 |---|---|---|
 | Lint | `npm run lint` | no errors |
 | Types | `npm run typecheck` | no errors |
-| Unit | `npm test` | 125 passed: acceptance, edge and invariant tests, audit and release regressions, hand-worked scenarios, an independent replay of 600 generated profiles, and request hardening |
+| Unit | `npm test` | 130 passed: acceptance, edge and invariant tests, audit and release regressions, hand-worked scenarios, an independent replay of 600 generated profiles, request hardening, the step-by-step form, and the suggested payment |
 | Integration (real PostgreSQL, `credittwin_test`) | `npm run test:integration` | 17 passed |
 | Production build | `npm run build` | succeeded |
 | Browser, against the production server | `npm run test:e2e` | 16 passed: 8 tests at 1440×900 and at 360×780 mobile emulation |
@@ -23,7 +23,7 @@ One warning appears: Prisma says `package.json#prisma` is deprecated and will be
 
 ## Clean install from the archive
 
-Run on the release-audit version: the archive was extracted into an empty folder, then `npm ci`, `npm run setup` (new cluster on port 54332) and `npm run check` succeeded with the counts above. The built app was also started and probed: another session gets 404 for a saved plan, no session 401, cross-origin 403, oversized body 413, rapid requests 429, and a stopped database gives a generic 500 with a reference number.
+Run on the release-audit version, before the screens were redesigned (not repeated since): the archive was extracted into an empty folder, then `npm ci`, `npm run setup` (new cluster on port 54332) and `npm run check` succeeded with 125 unit, 17 integration and 16 browser tests. The built app was also started and probed: another session gets 404 for a saved plan, no session 401, cross-origin 403, oversized body 413, rapid requests 429, and a stopped database gives a generic 500 with a reference number.
 
 ## Checked by hand
 
@@ -67,6 +67,10 @@ The 16 regression tests in `tests/unit/audit.test.ts` were written first and all
 
 The fictional sample's figures did not change.
 
+## Screen redesign
+
+The screens were rebuilt as a four-step form and a plain-language advice page. The engine gained one function, `suggestPayment`, which is tested against an independent ledger replay. The browser tests were rewritten for the new screens. CI has not yet run on this version.
+
 ## Release audit fixes (engine 1.2.0)
 
 CI on Ubuntu passed for these fixes (commit d1d658b), including the browser tests.
@@ -87,11 +91,11 @@ Each was reproduced by a failing test or probe before being changed.
 
 ## Screenshots (`docs/screenshots`, `desktop-` and `mobile-`)
 
-| The ₹1 difference | Combined shock repair | Saved evidence |
+| The ₹1 difference | Combined shock | Saved plan |
 |---|---|---|
-| ![₹1 short](docs/screenshots/mobile-03-one-rupee-short.png) | ![shock repair](docs/screenshots/mobile-06-shock-repair.png) | ![evidence](docs/screenshots/mobile-13-saved-evidence.png) |
+| ![₹1 short](docs/screenshots/mobile-04-one-rupee-short.png) | ![shock](docs/screenshots/mobile-05-combined-shock.png) | ![saved plan](docs/screenshots/mobile-08-saved-plan.png) |
 
-![same total, different result](docs/screenshots/desktop-02-same-total-different-result.png)
+![the advice page](docs/screenshots/desktop-02-advice.png)
 
 ## Dependency advisories
 
@@ -102,7 +106,7 @@ Each was reproduced by a failing test or probe before being changed.
 - `docker-compose.yml` (no Docker daemon on the build machine).
 - The `npm run setup` private-cluster script on Linux (CI uses its own PostgreSQL server).
 - macOS (Linux is covered by CI only); Firefox, Safari and Edge; a physical phone.
-- Screen reader use, a full keyboard pass of every screen, and measured colour contrast. Keyboard tests cover the opening decision, the repair and tab arrow keys.
+- Screen reader use, a full keyboard pass of every screen, and measured colour contrast. A keyboard test covers the late salary question, its slider and the one-tap fix.
 - The loading spinner is not asserted by a test.
 - Month and leap-year handling is unit tested, not exercised through the interface.
 - Load testing, and security testing beyond the listed API tests.

@@ -1,128 +1,95 @@
 import { expect, test } from "@playwright/test";
-import { nav, noOverflow, openHealth, settled, shot, watchErrors } from "./helpers";
+import { advice, ask, nav, next, noOverflow, openExample, openHome, shot, watchErrors } from "./helpers";
 
-test("opening decision, repair, shocks, goal, timing, save and evidence", async ({ page }) => {
+test("advice, the split that matters, shocks, goal, timing, save and evidence", async ({ page }) => {
   const errors = watchErrors(page);
-  await openHealth(page);
-  await noOverflow(page, "health");
-  await shot(page, "01-health");
+  await openHome(page);
+  await noOverflow(page, "home");
+  await shot(page, "01-home");
 
-  await page.getByRole("radio", { name: /All to Card A/ }).check();
-  await page.getByRole("button", { name: "Delay the salary and reveal" }).click();
-  const reveal = page.locator(".reveal");
-  await expect(reveal).toContainText("₹1,500 still needed");
-  await expect(reveal).toContainText("₹3,500");
-  await expect(reveal.getByRole("row", { name: /Combined usage/ })).toContainText("55%");
-  await noOverflow(page, "reveal");
-  await reveal.scrollIntoViewIfNeeded();
-  await shot(page, "02-same-total-different-result");
+  await openExample(page);
+  await expect(advice(page).getByRole("heading")).toHaveText("Pay ₹15,000 to Card A today");
+  await expect(advice(page)).toContainText("this keeps you safe");
+  await noOverflow(page, "advice");
+  await shot(page, "02-advice");
 
-  await page.getByRole("button", { name: "Find the smallest fix →" }).click();
-  await expect(page).toHaveURL(/tab=fix/);
-  await settled(page);
-  const live = page.getByRole("status", { name: "Outstanding minimums" });
-  await page.getByRole("textbox", { name: "To Card B" }).fill("1499");
-  await expect(live).toContainText("Card B minimum still due₹1by");
-  await live.scrollIntoViewIfNeeded();
-  await shot(page, "03-one-rupee-short");
-  await page.getByRole("button", { name: "Move ₹1 more to Card B" }).click();
-  await expect(live).toContainText("Card B minimum still due₹0");
-  await expect(live).toContainText("Gap to reserve₹0");
+  // A late salary turns the same payment into a missed minimum.
+  const late = await ask(page, "What if my salary comes late?");
+  await late.getByRole("slider").fill("7");
+  await expect(late.getByRole("status")).toContainText("₹1,500 of your ₹5,000 safety money gets used");
+  await expect(advice(page)).toContainText("this is not safe");
+  await noOverflow(page, "late salary");
+  await late.scrollIntoViewIfNeeded();
+  await shot(page, "03-late-salary");
 
-  await page.getByRole("button", { name: "Restore original" }).click();
-  await settled(page);
-  await page.getByRole("button", { name: "Find smallest change" }).click();
-  await expect(page.locator(".preview")).toContainText("Move ₹1,500 from Card A to Card B");
-  await page.locator(".preview").scrollIntoViewIfNeeded();
-  await shot(page, "04-smallest-correction");
-  await page.getByRole("button", { name: "Apply to draft" }).click();
-  await settled(page);
-  await expect(live).toContainText("Card B minimum still due₹0");
+  // Same total, different split; then one rupee short.
+  const split = await ask(page, "What if I split the money differently?");
+  await expect(split.getByRole("group", { name: "All to Card A" })).toContainText("Still to pay after today: ₹1,500");
+  await expect(split.getByRole("group", { name: "All to Card A" })).toContainText("55%");
+  await expect(split.getByRole("group").nth(1)).toContainText("✓ Safe");
+  const due = split.getByRole("status", { name: "Minimum still due after today" });
+  await split.getByRole("textbox", { name: "Pay Card A today" }).fill("13501");
+  await split.getByRole("textbox", { name: "Pay Card B today" }).fill("1499");
+  await expect(due).toContainText("Card B minimum still due₹1pay by 5 Jan");
+  await due.scrollIntoViewIfNeeded();
+  await shot(page, "04-one-rupee-short");
+  await expect(split).toContainText("move ₹1 from Card A to Card B");
+  await split.getByRole("button", { name: "Fix it for me" }).click();
+  await expect(due).toContainText("Card B minimum still due₹0");
+
+  // A surprise expense on top of the late salary needs a smaller total.
+  const surprise = await ask(page, "What if I get a surprise expense?");
+  await surprise.getByRole("button", { name: "₹5,000" }).click();
+  await expect(surprise.getByRole("status")).toContainText("✕");
+  const again = await ask(page, "What if I split the money differently?");
+  await expect(again).toContainText("pay ₹10,000 instead of ₹15,000");
+  await noOverflow(page, "shock");
+  await again.scrollIntoViewIfNeeded();
+  await shot(page, "05-combined-shock");
+  await page.getByRole("button", { name: "Back to normal" }).click();
+  await expect(advice(page)).toContainText("this keeps you safe");
 
   // A changed input changes the answer.
-  await nav(page, "My credit health");
-  await page.getByRole("button", { name: "Edit details" }).click();
-  await page.getByRole("group", { name: "Card B" }).getByLabel("Minimum due").fill("1800");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await nav(page, "My action plan");
-  await page.getByRole("tab", { name: "Fix" }).click();
-  await settled(page);
-  await expect(live).toContainText("Card B minimum still due₹300");
-  await page.getByRole("button", { name: "Find smallest change" }).click();
-  await expect(page.locator(".preview")).toContainText("Move ₹300 from Card A to Card B");
-  await page.getByRole("button", { name: "Apply to draft" }).click();
-  await settled(page);
+  await advice(page).getByRole("link", { name: "Change my details" }).click();
+  await next(page);
+  await next(page);
+  await page.getByRole("group", { name: /Card 2/ }).getByLabel("Minimum due").fill("1800");
+  await next(page);
+  await page.getByRole("button", { name: "Show my advice" }).click();
+  await expect(advice(page)).toBeVisible();
+  const edited = await ask(page, "What if I split the money differently?");
+  await edited.getByRole("textbox", { name: "Pay Card B today" }).fill("0");
+  await expect(edited.getByRole("status", { name: "Minimum still due after today" })).toContainText("Card B minimum still due₹1,800");
 
-  // Delay (already on) plus an emergency.
-  await page.getByRole("button", { name: "Add ₹5,000 emergency" }).click();
-  await settled(page);
-  await expect(page.getByRole("complementary", { name: "Proposal summary" })).toContainText("below reserve");
-  await page.getByRole("tab", { name: "Stress test" }).click();
-  await noOverflow(page, "stress");
-  await shot(page, "05-combined-shock");
-  await page.getByRole("tab", { name: "Fix" }).click();
-  await page.getByRole("button", { name: "Find smallest change" }).click();
-  await expect(page.locator(".preview")).toContainText("A different total is needed: ₹10,000 instead of ₹15,000");
-  await page.locator(".preview").scrollIntoViewIfNeeded();
-  await shot(page, "06-shock-repair");
-  await page.getByRole("button", { name: "Apply to draft" }).click();
-  await settled(page);
-  await expect(live).toContainText("Gap to reserve₹0");
-
-  await page.getByRole("button", { name: "Reset scenario" }).click();
-  await settled(page);
-
-  // Back to the sample proposal of ₹15,000 (the shock repair had reduced it).
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await page.getByRole("button", { name: "Reset inputs" }).click();
-  await settled(page);
-
-  await page.getByRole("tab", { name: "Goal" }).click();
-  await page.getByLabel("Posted by").fill("2026-12-23");
-  await settled(page);
-  await expect(page.locator(".formula")).toContainText("= ₹50,000");
-  await expect(page.locator("#tab-panel")).toContainText("Extra funding needed₹35,000");
+  // Goal and timing use the example again.
+  await openExample(page);
+  const goal = await ask(page, "How do I use less of my card limit?");
+  await goal.getByLabel("By which date?").fill("2026-12-23");
+  await expect(goal).toContainText("You need to pay ₹50,000. You are short by ₹35,000.");
   await noOverflow(page, "goal");
-  await shot(page, "07-goal-early-date");
-  await page.getByLabel("Posted by").fill("2026-12-31");
-  await settled(page);
-  await shot(page, "08-goal-year-end");
+  await goal.scrollIntoViewIfNeeded();
+  await shot(page, "06-goal");
 
-  await page.getByRole("tab", { name: "Timing" }).click();
-  await page.getByRole("button", { name: /(^|\s)1 Jan$/ }).click();
-  await settled(page);
-  await expect(page.locator("#tab-panel")).toContainText("Paying early could show 55% instead of 70%");
+  const timing = await ask(page, "Should I pay now or wait for salary?");
+  await timing.getByLabel(/checking your credit report/).fill("2027-01-01");
+  await expect(timing).toContainText("Paying early could show 55% instead of 70%");
   await noOverflow(page, "timing");
-  await shot(page, "09-timing-early");
-  await page.getByRole("button", { name: /10 Jan$/ }).click();
-  await settled(page);
-  await shot(page, "10-timing-later-review");
+  await timing.scrollIntoViewIfNeeded();
+  await shot(page, "07-pay-now-or-wait");
 
-  // Keyboard: arrow keys move between tools.
-  await page.getByRole("tab", { name: "Timing" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Schedule" })).toHaveAttribute("aria-selected", "true");
-
-  // Start the saved plan from a clean sample with a split that covers both minimums.
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await page.getByRole("button", { name: "Reset inputs" }).click();
-  await settled(page);
-  await page.getByRole("tab", { name: "Fix" }).click();
-  await page.getByRole("textbox", { name: "To Card B" }).fill("2500");
-  await settled(page);
-  await page.getByRole("tab", { name: "Compare" }).click();
-  await noOverflow(page, "compare");
-  await shot(page, "11-compare");
-  await page.getByRole("tab", { name: "Schedule" }).click();
-  await page.getByLabel("Name this plan").fill("Balanced early plan");
-  await noOverflow(page, "schedule");
-  await shot(page, "12-schedule");
-  await page.getByRole("button", { name: "Save this plan" }).click();
-  await expect(page.getByRole("heading", { name: "Balanced early plan" })).toBeVisible();
-
+  // Save a split that pays both cards today.
+  const chosen = await ask(page, "What if I split the money differently?");
+  await chosen.getByRole("textbox", { name: "Pay Card A today" }).fill("12500");
+  await chosen.getByRole("textbox", { name: "Pay Card B today" }).fill("2500");
+  await expect(advice(page).getByRole("heading")).toContainText("₹2,500 to Card B");
+  await page.getByRole("button", { name: "Save my plan" }).click();
+  await expect(page.getByRole("heading", { name: /^Plan from/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Balanced early plan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Plan from/ })).toBeVisible();
+  await noOverflow(page, "saved plan");
+  await shot(page, "08-saved-plan");
+
+  await page.getByText("Check against your bank or credit report (optional)").click();
   const samples = page.getByRole("button", { name: /^Add sample:/ });
   const timeline = page.locator(".timeline > li");
   const count = await samples.count();
@@ -136,21 +103,30 @@ test("opening decision, repair, shocks, goal, timing, save and evidence", async 
   for (const status of ["Matches forecast", "Await newer data", "Check for an update", "Discrepancy"]) {
     await expect(page.locator(".timeline")).toContainText(status);
   }
-  await noOverflow(page, "plan detail");
+  await noOverflow(page, "evidence");
   // The evidence table must be fully visible, not scrolled sideways inside its wrapper.
   const hidden = await page.locator(".stack-table").first().evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth);
   expect(hidden).toBeLessThanOrEqual(0);
   await page.getByRole("heading", { name: "Original, projected, observed" }).scrollIntoViewIfNeeded();
-  await shot(page, "13-saved-evidence");
-  await page.getByRole("heading", { name: "Timeline" }).scrollIntoViewIfNeeded();
-  await shot(page, "14-timeline");
+  await shot(page, "09-evidence");
+
+  // The to-do list ticks off the rest.
+  const paid = page.getByRole("button", { name: "I paid this" });
+  for (let left = await paid.count(); left > 0; left--) {
+    const before = await timeline.count();
+    await paid.first().click();
+    await expect.poll(() => timeline.count()).toBeGreaterThan(before);
+  }
+  await expect(paid).toHaveCount(0);
 
   const records = await timeline.count();
   await page.reload();
+  await expect(page.getByRole("heading", { name: /^Plan from/ })).toBeVisible();
+  await page.getByText("Check against your bank or credit report (optional)").click();
   await expect(timeline).toHaveCount(records);
-  await nav(page, "My progress");
-  await expect(page.getByRole("link", { name: /Balanced early plan/ })).toBeVisible();
-  await noOverflow(page, "progress");
+  await nav(page, "My saved plans");
+  await expect(page.getByRole("link", { name: /Plan from/ }).first()).toBeVisible();
+  await noOverflow(page, "saved plans");
 
   expect(errors).toEqual([]);
 });

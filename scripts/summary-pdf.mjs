@@ -25,9 +25,9 @@ const html = `<!doctype html><meta charset="utf-8"><style>
   figure { margin: 0 0 14pt; break-inside: avoid; } img { width: 100%; border: 1px solid #d8d2c4; }
   figcaption { font-size: 9pt; color: #56657d; margin-top: 3pt; } .shots { break-before: page; }
 </style>${body}<section class="shots"><h2>Screens from the tested build</h2>
-${figure("desktop-02-same-total-different-result", "Both splits show 55%; only one survives a late salary.")}
-${figure("desktop-06-shock-repair", "Late salary plus an emergency: the app offers a different total and says why.")}
-${figure("desktop-13-saved-evidence", "A saved forecast checked against later observations.")}
+${figure("desktop-02-advice", "The answer first: what to pay, and three yes-or-no checks.")}
+${figure("desktop-05-combined-shock", "Late salary plus an emergency: the app offers a different total and fixes it in one tap.")}
+${figure("desktop-08-saved-plan", "A saved plan is a to-do list.")}
 </section>`;
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? "chrome" });

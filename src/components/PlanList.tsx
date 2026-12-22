@@ -11,15 +11,15 @@ export function PlanList() {
     <>
       <div className="page-head">
         <div>
-          <h1>My progress</h1>
-          <p className="muted">Saved forecasts stay as they were. Evidence is added beside them.</p>
+          <h1>My saved plans</h1>
+          <p className="muted">Open a plan and tick off your payments.</p>
         </div>
       </div>
       {plans.length === 0 ? (
         <section className="empty">
           <h2>No saved plans yet</h2>
-          <p>Save a schedule, then come back to record what actually happened and check it against the forecast.</p>
-          <Link href="/plan?tab=schedule" className="btn primary">Choose a schedule to save</Link>
+          <p>Get your advice, then save it here.</p>
+          <Link href="/plan" className="btn primary">See my advice</Link>
         </section>
       ) : (
         <ul className="plan-list">
@@ -29,7 +29,7 @@ export function PlanList() {
                 <span>
                   <strong>{p.label}</strong>
                   <small>
-                    Revision {p.revision} · saved {new Date(p.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {p.observations} evidence record(s)
+                    Saved {new Date(p.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
                   </small>
                 </span>
                 <span className="num">{rupees(p.totalPaise)} planned</span>

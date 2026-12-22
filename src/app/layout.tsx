@@ -5,6 +5,7 @@ import { Shell } from "@/components/Shell";
 import { StoreProvider } from "@/components/state";
 import "./globals.css";
 import "./views.css";
+import "./simple.css";
 
 export const metadata: Metadata = {
   title: "CreditTwin — test a payment before you make it",

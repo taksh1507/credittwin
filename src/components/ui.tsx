@@ -8,8 +8,6 @@ export const usageText = (u: { status: string; balance: string | null; limit: st
   u.status === "ok" && u.balance !== null && u.limit !== null ? formatPercent(u.balance, u.limit) : "—";
 
 export const cardLabel = (card: { id: string; name?: string }) => card.name ?? `Card ${card.id}`;
-export const toneFor = (index: number) => ["a", "b", "c", "d"][index] ?? "d";
-
 /** A rupee field that keeps what the user typed and only commits exact, valid amounts. */
 export function MoneyField(props: {
   label: string;
@@ -124,35 +122,6 @@ export function Modal(props: { open: boolean; title: string; onClose: () => void
   );
 }
 
-export interface Segment {
-  id: string;
-  label: string;
-  amount: string;
-  tone: string;
-}
-
-/** Stacked payment bar. Every bar on a screen shares `scale`, so lengths are comparable. */
-export function AllocationBar({ segments, scale, caption }: { segments: Segment[]; scale: string; caption: string }) {
-  const total = Number(scale) || 1;
-  return (
-    <div>
-      <div className="alloc" role="img" aria-label={`${caption}: ${segments.map((s) => `${s.label} ${formatINR(s.amount)}`).join(", ")}`}>
-        {segments.map((s) =>
-          s.amount === "0" ? null : <span key={s.id} className={`alloc-part tone-${s.tone}`} style={{ flexBasis: `${(Number(s.amount) / total) * 100}%` }} />,
-        )}
-      </div>
-      <ul className="alloc-key">
-        {segments.map((s) => (
-          <li key={s.id}>
-            <span className={`dot tone-${s.tone}`} aria-hidden="true" />
-            {s.label} <strong className="num">{formatINR(s.amount)}</strong>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export function Flag({ tone, children }: { tone: "good" | "warn" | "bad" | "plain"; children: ReactNode }) {
   const icon = { good: "✓", warn: "!", bad: "✕", plain: "•" }[tone];
   return (
@@ -162,21 +131,32 @@ export function Flag({ tone, children }: { tone: "good" | "warn" | "bad" | "plai
   );
 }
 
-export function Stat({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "good" | "warn" | "bad" }) {
-  return (
-    <div className={`stat ${tone ?? ""}`}>
-      <span className="stat-label">{label}</span>
-      <strong className="stat-value num">{value}</strong>
-      {note && <span className="stat-note">{note}</span>}
-    </div>
-  );
-}
-
 export function Details({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) {
   return (
     <details className="panel details" open={open}>
       <summary>{title}</summary>
       <div className="details-body">{children}</div>
     </details>
+  );
+}
+
+export function Loading() {
+  return (
+    <div className="loading" role="status">
+      <span className="spinner" aria-hidden="true" /> Working out your advice…
+    </div>
+  );
+}
+
+/** A large yes/no answer to one question the user actually has. */
+export function Check({ tone, question, answer, note, children }: { tone: "good" | "warn" | "bad"; question: string; answer: string; note?: string; children?: ReactNode }) {
+  return (
+    <div className={`check-tile ${tone}`} role="group" aria-label={question}>
+      <span className="check-icon" aria-hidden="true">{tone === "good" ? "✓" : tone === "warn" ? "!" : "✕"}</span>
+      <p className="check-question">{question}</p>
+      <p className="check-answer num">{answer}</p>
+      {note && <p className="muted">{note}</p>}
+      {children}
+    </div>
   );
 }

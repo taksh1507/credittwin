@@ -1,6 +1,6 @@
 # CreditTwin
 
-Test a credit card payment before you make it. CreditTwin takes two (up to four) cards, a bank balance and dated income and expenses, then shows what a proposed payment does to minimum dues, cash, utilisation and reporting dates.
+Know what to pay on your credit cards. Answer four short steps (bank money, income and bills, up to four cards, an amount or "suggest it for me") and CreditTwin says which card to pay, how much and when, then shows what happens to minimum dues, cash, card limit use and reporting dates.
 
 All data is fictional. No bank or bureau is connected, no money moves and no credit score is predicted.
 
@@ -13,18 +13,20 @@ All data is fictional. No bank or bureau is connected, no money moves and no cre
 | Card B minimum | ₹1,500 still needed | covered |
 | Cash after dues | ₹3,500 (₹1,500 below reserve) | ₹5,000 |
 
-The app asks the user to choose first, then reveals this, then finds the smallest change that fixes it.
+The advice page answers three questions first (will I miss a payment, will my bank run short, how much of my limit is used), then lets the user ask "what if" questions, including this comparison and a one-tap fix.
 
 ## Six features and the code behind them
 
-| Feature | Engine function | Screen |
+| Feature | Engine function | What the user sees (`src/components`) |
 |---|---|---|
-| Same amount, different consequences | `simulate` (`src/domain/simulate.ts`), `requiredPath` (`paths.ts`) | `components/Challenge.tsx`, `tabs/CompareTab.tsx` |
-| Smallest correction | `smallestRepair` (`repair.ts`) | `tabs/RepairTab.tsx` |
-| Reverse planning from a goal | `planTarget` (`target.ts`) | `tabs/GoalTab.tsx` |
-| Stress tests and breaking points | `stressReport` (`stress.ts`) | `tabs/StressTab.tsx`, `ScenarioBar.tsx` |
-| Waiting as a valid choice | `cyclePaths` (`paths.ts`), `compareTiming` (`timing.ts`) | `tabs/TimingTab.tsx` |
-| Verify the forecast | `planProgress`, `assess` (`evidence.ts`) | `PlanDetail.tsx`, `EvidenceForms.tsx` |
+| Same amount, different consequences | `simulate` (`src/domain/simulate.ts`), `requiredPath` (`paths.ts`) | "What if I split the money differently?" (`answer/Choices.tsx`) |
+| Smallest correction | `smallestRepair` (`repair.ts`) | "Fix it for me" (`answer/Choices.tsx`) |
+| Reverse planning from a goal | `planTarget` (`target.ts`) | "How do I use less of my card limit?" |
+| Stress tests and breaking points | `stressReport` (`stress.ts`) | "Late salary" and "surprise expense" (`answer/WhatIf.tsx`) |
+| Waiting as a valid choice | `cyclePaths` (`paths.ts`), `compareTiming` (`timing.ts`) | "Should I pay now or wait for salary?" |
+| Verify the forecast | `planProgress`, `assess` (`evidence.ts`) | Saved plan to-do list (`PlanDetail.tsx`, `EvidenceForms.tsx`) |
+
+The payment suggested to the user comes from `suggestPayment` (`suggest.ts`): as much of the bill as cash allows, checked by replaying the ledger.
 
 Supporting: `buildLedger` and `capacityFrom` (`ledger.ts`), `equalUsage` (`allocation.ts`), `findings` (`findings.ts`), `usageFor` (`usage.ts`).
 
@@ -156,7 +158,7 @@ If the fixed total cannot work, a **different total** is offered and labelled as
 - Fictional data and manual entry only. No issuer, bank or bureau integration.
 - No score prediction and no claim about what causes a score to change.
 - The forecast ends with the supplied events; the app warns when the horizon is incomplete.
-- One bank account, up to four cards. The slider and the opening challenge's custom split need exactly two cards.
+- One bank account, up to four cards. The split comparison with a late salary needs at least two cards.
 - Sessions are a demo boundary, not user accounts. Rate limits are held in memory by one server process; several instances would need a shared store or a proxy limit.
 - On Linux, the tests run in CI against its own PostgreSQL server; the private-cluster setup script has not been run there.
 - Tested in Chrome only. No screen reader or automated contrast audit was run.
@@ -165,8 +167,8 @@ If the fixed total cannot work, a **different total** is offered and labelled as
 ## Data retention and reset
 
 - A session lasts 7 days. Expired sessions and their data are deleted when a new session is created.
-- **Reset the experiment** restores the sample inputs and keeps saved plans.
-- **Clear the session** permanently deletes that session's plans and evidence.
+- **Reset → Use the example** restores the sample figures and keeps saved plans.
+- **Reset → Delete and start over** permanently deletes that session's plans and evidence.
 - Unsaved edits live in the browser tab's `sessionStorage`.
 - Server logs record only a random reference and an error class.
 - To erase everything: `npm run db:stop`, then delete `.data` and `.env`.

@@ -7,6 +7,7 @@ import { formatINR, sum } from "./money";
 import { capacities, cyclePaths, requiredPath, slotsFor, type Path } from "./paths";
 import { smallestRepair } from "./repair";
 import { stressReport } from "./stress";
+import { suggestPayment } from "./suggest";
 import { planTarget } from "./target";
 import { compareTiming, REPORTING_RULES } from "./timing";
 import type { Draft, Profile } from "./types";
@@ -151,6 +152,7 @@ export function simulate(profile: Profile) {
     strategies,
     challenge: challenge(profile),
     repair: smallestRepair(profile, events),
+    suggestion: suggestPayment(profile, events),
     target: planTarget(profile, events),
     stress: stressReport(profile),
     timing: compareTiming(profile, cycle.early, cycle.wait, caps.settleOn),

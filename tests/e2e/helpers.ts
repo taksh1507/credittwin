@@ -21,12 +21,35 @@ export async function shot(page: Page, name: string) {
   await page.screenshot({ path: `docs/screenshots/${project}-${name}.png`, animations: "disabled", scale: "css" });
 }
 
-export async function openHealth(page: Page) {
+export const advice = (page: Page) => page.getByRole("region", { name: "Our advice" });
+
+export async function openHome(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Asha's credit health" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show me an example" })).toBeEnabled();
+}
+
+/** The example profile's advice page. */
+export async function openExample(page: Page) {
+  await openHome(page);
+  await page.getByRole("button", { name: "Show me an example" }).click();
+  await expect(advice(page)).toBeVisible();
 }
 
 export const nav = (page: Page, name: string) => page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name }).click();
 
-/** Waits until the server has recalculated for the current inputs. */
-export const settled = (page: Page) => expect(page.getByText("Calculated from your inputs on the server.")).toBeVisible();
+/** Opens one of the questions and returns its answer area. */
+export async function ask(page: Page, question: string) {
+  const button = page.getByRole("button", { name: question });
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+  return page.getByRole("region", { name: question });
+}
+
+export const QUESTIONS = [
+  "What if my salary comes late?",
+  "What if I get a surprise expense?",
+  "Should I pay now or wait for salary?",
+  "How do I use less of my card limit?",
+  "What if I split the money differently?",
+];
+
+export const next = (page: Page) => page.getByRole("button", { name: "Next →" }).click();

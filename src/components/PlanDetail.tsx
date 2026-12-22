@@ -69,7 +69,7 @@ export function PlanDetail({ id }: { id: string }) {
         setPlan(latest);
       }
       setPlans((plans) => plans.map((p) => (p.id === id ? { ...p, observations: latest!.progress.timeline.length } : p)));
-      setNotice("Evidence added. The saved forecast is unchanged.");
+      setNotice("Saved.");
       return true;
     } catch (e) {
       const error = e as RequestError;
@@ -99,7 +99,7 @@ export function PlanDetail({ id }: { id: string }) {
   const revise = () => {
     setProfile(() => structuredClone(input) as never);
     setParentPlan({ id: plan.id, label: plan.label });
-    router.push("/plan?tab=compare");
+    router.push("/plan");
   };
 
   return (
@@ -108,13 +108,41 @@ export function PlanDetail({ id }: { id: string }) {
       <div className="page-head">
         <div>
           <h1>{plan.label}</h1>
-          <p className="muted">
-            Revision {plan.revision} · forecast made as of {formatDate(input.asOf, true)} · engine {plan.engineVersion}, rules {plan.reportingRuleVersion}
-          </p>
+          <p className="muted">Made on {formatDate(input.asOf, true)}. Tick each payment when you make it. A tick records it on the planned date.</p>
         </div>
-        <button type="button" className="btn" onClick={revise}>Revise from these inputs</button>
+        <button type="button" className="btn" onClick={revise}>Change this plan</button>
       </div>
 
+      <section className="panel">
+        <h2>✅ Your to-do list</h2>
+        <ul className="action-list">
+          {progress.actions.map((a) => {
+            const name = progress.cards.find((c) => c.cardId === a.cardId)?.name ?? a.cardId;
+            const toStart = a.remainingToInitiate !== "0";
+            const toPost = !toStart && a.remainingToPost !== "0";
+            return (
+              <li key={a.actionId}>
+                <div>
+                  <strong className="num">Pay {rupees(a.planned)} to {name}</strong>
+                  <small>on {formatDate(a.initiateOn)}, should reach the card {formatDate(a.postOn)}</small>
+                </div>
+                <div>
+                  {toStart ? (
+                    <button type="button" className="btn primary" disabled={busy} onClick={() => send([{ type: "initiation", actionId: a.actionId, amount: a.remainingToInitiate, on: a.initiateOn }])}>I paid this</button>
+                  ) : toPost ? (
+                    <button type="button" className="btn" disabled={busy} onClick={() => send([{ type: "posting", actionId: a.actionId, amount: a.remainingToPost, on: a.postOn }])}>It reached my card</button>
+                  ) : (
+                    <Flag tone="good">Done</Flag>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {notice && <p role="status" className={Object.keys(fields).length ? "error-text" : "note"}>{notice}</p>}
+      </section>
+
+      <Details title="Check against your bank or credit report (optional)">
       <section className="panel">
         <h2>Original, projected, observed</h2>
         <div className="table-wrap">
@@ -190,7 +218,6 @@ export function PlanDetail({ id }: { id: string }) {
       <section className="panel">
         <h2>Add evidence</h2>
         <p className="muted">Records are appended. Nothing you add rewrites the forecast or earlier records.</p>
-        {notice && <p role="status" className={Object.keys(fields).length ? "error-text" : "note"}>{notice}</p>}
         <Details title="Fictional sample observations (add in order)" open>
           <SampleEvidence plan={plan} send={send} busy={busy} />
         </Details>
@@ -230,6 +257,7 @@ export function PlanDetail({ id }: { id: string }) {
           {input.cards.every((c) => c.limit) ? ` Original usage was ${formatPercent(input.cards.reduce((a, c) => a + BigInt(c.current), 0n), input.cards.reduce((a, c) => a + BigInt(c.limit!), 0n))}.` : ""}
         </p>
       </section>
+      </Details>
     </>
   );
 }

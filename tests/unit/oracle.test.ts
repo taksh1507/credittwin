@@ -110,3 +110,20 @@ describe("independent replay of generated profiles", () => {
     expect(cases.filter(([, r]) => r.stress.emergency.spareForReserve !== null).length).toBeGreaterThan(20);
   });
 });
+
+describe("suggested payment", () => {
+  it("is only called safe when the second ledger agrees", { timeout: 60_000 }, () => {
+    let checked = 0;
+    for (let i = 0; i < 900; i++) {
+      const parsed = profileSchema.safeParse(generate());
+      if (!parsed.success) continue;
+      const p = parsed.data as Profile;
+      const { suggestion } = simulate(p);
+      if (!suggestion.safe) continue;
+      checked++;
+      const after = simulate({ ...p, draft: suggestion.draft }).candidate.payments;
+      expect([lowest(p, after) >= p.reserve, minimumsPaid(p, after)]).toEqual([true, true]);
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+});
