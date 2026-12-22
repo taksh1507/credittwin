@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id          String   @id @default(uuid())
+  /// SHA-256 of the cookie token. The token itself is never stored.
+  tokenDigest String   @unique
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  plans       Plan[]
+
+  @@index([expiresAt])
+}
+
+/// An immutable forecast snapshot. A database trigger rejects updates.
+model Plan {
+  id                   String        @id @default(uuid())
+  sessionId            String
+  parentId             String?
+  revision             Int
+  label                String
+  schedule             String
+  idempotencyKey       String
+  requestHash          String
+  engineVersion        String
+  reportingRuleVersion String
+  inputVersion         Int
+  asOf                 String
+  openingCashPaise     BigInt
+  reservePaise         BigInt
+  totalPaise           BigInt
+  input                Json
+  result               Json
+  createdAt            DateTime      @default(now())
+  session              Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  parent               Plan?         @relation("revisions", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children             Plan[]        @relation("revisions")
+  actions              PlanAction[]
+  observations         Observation[]
+
+  @@unique([sessionId, idempotencyKey])
+  @@index([sessionId, createdAt])
+  @@index([parentId])
+}
+
+model PlanAction {
+  id          String @id @default(uuid())
+  planId      String
+  actionId    String
+  cardId      String
+  kind        String
+  amountPaise BigInt
+  initiateOn  String
+  postOn      String
+  reason      String
+  plan        Plan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, actionId])
+}
+
+/// Append-only evidence. A database trigger rejects updates.
+model Observation {
+  id             String   @id @default(uuid())
+  planId         String
+  seq            Int
+  type           String
+  idempotencyKey String
+  requestHash    String
+  amountPaise    BigInt?
+  payload        Json
+  createdAt      DateTime @default(now())
+  plan           Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, idempotencyKey])
+  @@unique([planId, seq])
+}

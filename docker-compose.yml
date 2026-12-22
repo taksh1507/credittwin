@@ -1,0 +1,19 @@
+# Optional alternative to the private local cluster.
+# Set POSTGRES_PASSWORD, then use the same password in DATABASE_URL (see .env.example).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: credittwin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD first}
+      POSTGRES_DB: credittwin
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - credittwin-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U credittwin"]
+      interval: 5s
+      retries: 10
+volumes:
+  credittwin-data:
