@@ -1,8 +1,8 @@
 // Reporting calendar estimate and the like-for-like "pay now or wait" comparison.
+import { minimumsUnknown, type Path } from "./paths";
 import { addDays, diffDays, formatDate, monthEnd } from "./date";
 import { cardStateAt } from "./ledger";
 import { formatINR, formatPercent } from "./money";
-import type { Path } from "./paths";
 import type { Profile } from "./types";
 import { usageFor, type Usage } from "./usage";
 
@@ -77,7 +77,24 @@ export function compareTiming(profile: Profile, early: Path, wait: Path, settleO
   const percent = (u: Usage) => (u.status === "ok" ? formatPercent(u.balance!, u.limit!) : "unknown");
   const keep = draftTotal > 0n && days > 0 ? `Waiting keeps ${formatINR(draftTotal)} in your account for ${days} more days.` : "";
 
-  if (!dueCovered(wait) && dueCovered(early)) {
+  const overdraws = early.cash.deficit > 0n;
+  if (minimumsUnknown(profile)) {
+    recommendation = "either";
+    headline = "Add every minimum due and due date before choosing";
+    reasons.push("A required payment is unknown, so neither schedule can be called safe.");
+  } else if (overdraws) {
+    recommendation = wait.cash.deficit === 0n && dueCovered(wait) ? "wait" : "either";
+    headline = recommendation === "wait" ? "Do not pay now: it would take your account below ₹0" : "Both schedules take your account below ₹0 or miss a minimum";
+    reasons.push(`Paying now leaves a shortfall of ${formatINR(early.cash.deficit)} on ${formatDate(early.cash.lowestOn)}.`);
+  } else if (!dueCovered(early) && !dueCovered(wait)) {
+    recommendation = "either";
+    headline = "Neither schedule covers every minimum on time";
+    reasons.push("Contact the card issuer about options before the due date.");
+  } else if (early.cash.reserveGap > wait.cash.reserveGap) {
+    recommendation = "wait";
+    headline = "Waiting protects more of your reserve";
+    reasons.push(`Paying now ends up ${formatINR(early.cash.reserveGap)} below your reserve.`);
+  } else if (!dueCovered(wait) && dueCovered(early)) {
     recommendation = "pay_early";
     headline = "Pay early: waiting misses a required payment";
     reasons.push("On the waiting schedule at least one minimum is late or unfunded.");

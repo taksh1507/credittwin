@@ -10,6 +10,7 @@ const STATUS: Record<string, [tone: "good" | "warn" | "bad", text: string]> = {
   met_already: ["good", "You already meet this target"],
   feasible: ["good", "Reachable by your date"],
   not_by_date: ["warn", "Not by this date"],
+  at_risk: ["bad", "Not safe with this forecast"],
   infeasible: ["bad", "Out of reach in this cycle"],
   missed_cutoff: ["bad", "The posting cutoff has passed"],
   blocked: ["warn", "More information needed"],
@@ -76,7 +77,7 @@ export function GoalTab({ onSave }: { onSave: () => void }) {
         )}
       </section>
 
-      {t.schedule.length > 0 && t.status !== "infeasible" && (
+      {t.schedule.length > 0 && (
         <section className="panel">
           <h2>Payments that would get there</h2>
           <div className="table-wrap">

@@ -10,7 +10,7 @@ import {
   lastInitiation,
   postDate,
 } from "./ledger";
-import { clamp, formatINR, max, positive, sum } from "./money";
+import { clamp, formatINR, max, min, positive, sum } from "./money";
 import type { CashEvent, Draft, LedgerRow, Payment, PaymentKind, Profile } from "./types";
 import { usageFor, type Usage } from "./usage";
 
@@ -40,6 +40,8 @@ export interface Path {
     reserveGap: bigint;
     deficit: bigint;
   };
+  /** Part of the proposal that was dropped so that no card is paid more than it owes. */
+  trimmed: bigint;
   /** Card position and utilisation at the moment the draft posts, before later top-ups. */
   snapshot: { on: string; cards: ReturnType<typeof cardStateAt>[]; usage: Usage };
   final: { cards: ReturnType<typeof cardStateAt>[]; usage: Usage; unpaidBilled: bigint | null; unbilled: bigint | null };
@@ -75,7 +77,7 @@ export function mandatoryPayments(profile: Profile, existing: Payment[], only?: 
       out.push(payment(profile, "overdue", card.id, overdue, profile.asOf, `${cardName(card)} is already overdue`));
     if (card.minimumDue === null || card.dueOn === null) continue;
     const byDue = sum(existing.filter((p) => p.cardId === card.id && p.postOn <= card.dueOn!).map((p) => p.amount));
-    const need = positive(card.minimumDue - byDue - overdue);
+    const need = clamp(card.minimumDue - byDue - overdue, 0n, positive(card.current - byDue - overdue));
     if (need === 0n) continue;
     const start = lastInitiation(profile, card.dueOn);
     out.push(
@@ -88,6 +90,29 @@ export function mandatoryPayments(profile: Profile, existing: Payment[], only?: 
   return out;
 }
 
+/**
+ * Never pays a card more than it owes. A transfer that posts after the due date cannot count towards
+ * the minimum, so when the two together exceed the balance, the later transfer is reduced.
+ * `stillNeeded` keeps room for minimums that are not scheduled yet.
+ */
+function capToBalance(profile: Profile, payments: Payment[], stillNeeded: Record<string, bigint> = {}): Payment[] {
+  const out = payments.map((p) => ({ ...p }));
+  for (const card of profile.cards) {
+    const mine = out.filter((p) => p.cardId === card.id);
+    let excess = sum(mine.map((p) => p.amount)) + (stillNeeded[card.id] ?? 0n) - card.current;
+    const reducible = mine
+      .filter((p) => p.kind === "draft" && card.dueOn !== null && p.postOn > card.dueOn)
+      .sort((a, b) => b.postOn.localeCompare(a.postOn));
+    for (const p of reducible) {
+      if (excess <= 0n) break;
+      const cut = min(excess, p.amount);
+      p.amount -= cut;
+      excess -= cut;
+    }
+  }
+  return out.filter((p) => p.amount > 0n);
+}
+
 const lastDueDate = (profile: Profile) =>
   profile.cards.reduce((d, c) => (c.dueOn && c.dueOn > d ? c.dueOn : d), profile.asOf);
 
@@ -96,7 +121,10 @@ export function evaluatePath(profile: Profile, events: CashEvent[], draft: Draft
   const lowest = rows.reduce((a, r) => (r.balance < a.balance ? r : a), rows[0]);
   const horizonDue = lastDueDate(profile);
   const afterDuesRow = rows.filter((r) => r.date <= horizonDue).at(-1) ?? rows[0];
-  const draftOnly = draftPayments(profile, draft);
+  const draftOnly = payments.filter((p) => p.kind === "draft");
+  const proposed = draftPayments(profile, draft);
+  // A path with no draft payments at all (waiting, or a goal schedule) has nothing to trim.
+  const trimmed = draft.total === 0n ? 0n : positive(sum(proposed.map((p) => p.amount)) - sum(draftOnly.map((p) => p.amount)));
 
   const minimums: MinimumCheck[] = profile.cards.map((card) => {
     const coveredByDraft = sum(
@@ -133,6 +161,7 @@ export function evaluatePath(profile: Profile, events: CashEvent[], draft: Draft
     payments,
     rows,
     totalPaid: sum(payments.map((p) => p.amount)),
+    trimmed,
     minimums,
     cash: {
       lowest: lowest.balance,
@@ -162,7 +191,7 @@ export function evaluatePath(profile: Profile, events: CashEvent[], draft: Draft
 /** The proposal plus only what is mandatory. Used for every risk check. */
 export function requiredPath(profile: Profile, events: CashEvent[], draft: Draft): Path {
   const early = draftPayments(profile, draft);
-  return evaluatePath(profile, events, draft, [...early, ...mandatoryPayments(profile, early)]);
+  return evaluatePath(profile, events, draft, capToBalance(profile, [...early, ...mandatoryPayments(profile, early)]));
 }
 
 /** Date of the next expected income, when the rest of the bill is normally paid. */
@@ -212,33 +241,44 @@ function spread(profile: Profile, paid: Payment[], floors: Record<string, bigint
 }
 
 /**
- * The full cycle: the draft, any minimum due before income arrives, then a top-up on income day
- * that brings the cycle total to what the reserve allows. `waiting` moves the same total to income day.
+ * The one way a schedule is built: the early payments, any minimum due before `on` can post, then a
+ * top-up on `on` that brings everything to `total`. Minimums count towards the total, and are paid
+ * in full even when they exceed it.
+ */
+export function scheduleFor(profile: Profile, first: Payment[], on: string, total: bigint, reason: string): Payment[] {
+  const onPost = postDate(profile, on);
+  const late = new Set(profile.cards.filter((c) => c.dueOn && onPost > c.dueOn).map((c) => c.id));
+  const forced = mandatoryPayments(profile, first, late);
+  const overdue = mandatoryPayments(profile, first).filter((p) => p.kind === "overdue" && !late.has(p.cardId));
+  const scheduled = [...first, ...forced, ...overdue];
+  // What the top-up itself must carry: the part of each minimum not already posting by its due date.
+  const floors = Object.fromEntries(
+    profile.cards.map((c) => {
+      const byDue = sum(scheduled.filter((p) => p.cardId === c.id && (!c.dueOn || p.postOn <= c.dueOn)).map((p) => p.amount));
+      return [c.id, late.has(c.id) ? 0n : clamp((c.minimumDue ?? 0n) - byDue, 0n, c.current)];
+    }),
+  );
+  const paid = capToBalance(profile, scheduled, floors);
+  const committed = sum(paid.map((p) => p.amount));
+  const topUp = max(positive(total - committed), sum(Object.values(floors)));
+  const split = spread(profile, paid, floors, topUp);
+  const extra = profile.cards
+    .filter((c) => (split[c.id] ?? 0n) > 0n)
+    .map((c) => payment(profile, "top_up", c.id, split[c.id], on, reason));
+  return [...paid, ...extra];
+}
+
+/**
+ * The full cycle: the draft, then a top-up on income day up to what the reserve allows.
+ * `waiting` moves the same total to income day.
  */
 export function cyclePaths(profile: Profile, events: CashEvent[], draft: Draft): { early: Path; wait: Path } {
   const caps = capacities(profile, events);
   const settle = caps.settleOn;
   const settlePost = postDate(profile, settle);
   const late = new Set(profile.cards.filter((c) => c.dueOn && settlePost > c.dueOn).map((c) => c.id));
-
-  const build = (first: Draft): Payment[] => {
-    const early = draftPayments(profile, first);
-    const forced = mandatoryPayments(profile, early, late);
-    const overdue = mandatoryPayments(profile, early).filter((p) => p.kind === "overdue" && !late.has(p.cardId));
-    const paid = [...early, ...forced, ...overdue];
-    const floors = Object.fromEntries(
-      profile.cards.map((c) => [c.id, late.has(c.id) ? 0n : positive((c.minimumDue ?? 0n) - cardStateAt(c, paid, null).paid)]),
-    );
-    const committed = sum(paid.map((p) => p.amount));
-    const topUp = max(positive(caps.cycle - committed), sum(Object.values(floors)));
-    const split = spread(profile, paid, floors, topUp);
-    const extra = profile.cards
-      .filter((c) => (split[c.id] ?? 0n) > 0n)
-      .map((c) => payment(profile, "top_up", c.id, split[c.id], settle, `Pays more of the bill after income on ${formatDate(settle)}, keeping the ${formatINR(profile.reserve)} reserve`));
-    return [...paid, ...extra];
-  };
-
-  const early = evaluatePath(profile, events, draft, build(draft));
+  const reason = `Pays more of the bill after income on ${formatDate(settle)}, keeping the ${formatINR(profile.reserve)} reserve`;
+  const early = evaluatePath(profile, events, draft, scheduleFor(profile, draftPayments(profile, draft), settle, caps.cycle, reason));
 
   // Waiting: identical end allocation per card, paid on income day, minimums still on time.
   const endByCard = Object.fromEntries(profile.cards.map((c) => [c.id, sum(early.payments.filter((p) => p.cardId === c.id).map((p) => p.amount))]));
@@ -251,3 +291,7 @@ export function cyclePaths(profile: Profile, events: CashEvent[], draft: Draft):
   const wait = evaluatePath(profile, events, none, [...forced, ...settlement]);
   return { early, wait };
 }
+
+/** True when some card's minimum cannot be checked because a figure or its date is missing. */
+export const minimumsUnknown = (profile: Profile) =>
+  profile.cards.some((c) => c.minimumDue === null || (c.dueOn === null && c.minimumDue > 0n));

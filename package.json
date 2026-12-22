@@ -7,7 +7,7 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "setup": "node scripts/db.mjs start && prisma migrate deploy && prisma generate",
+    "setup": "node scripts/db.mjs start && prisma generate && node scripts/ensure-db.mjs && prisma migrate deploy",
     "db:start": "node scripts/db.mjs start",
     "db:stop": "node scripts/db.mjs stop",
     "db:migrate": "prisma migrate deploy",
@@ -45,5 +45,9 @@
     "prisma": "^6.19.3",
     "typescript": "5.9",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.3",
+    "effect": "^3.22.1"
   }
 }

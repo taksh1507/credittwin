@@ -12,7 +12,7 @@ const url = new URL(base);
 if (!url.pathname.endsWith("_test")) url.pathname = `${url.pathname}_test`;
 const env = { ...process.env, DATABASE_URL: url.toString() };
 
-for (const command of ["npx prisma migrate deploy", "npx vitest run tests/integration"]) {
+for (const command of ["npx prisma generate", "node scripts/ensure-db.mjs", "npx prisma migrate deploy", "npx vitest run tests/integration"]) {
   const result = spawnSync(command, { stdio: "inherit", shell: true, env });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }

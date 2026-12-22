@@ -69,7 +69,7 @@ if (!existsSync(join(dataDir, "PG_VERSION"))) {
 if (running()) console.log(`PostgreSQL already running on 127.0.0.1:${port}`);
 else {
   // stdio is ignored so the server process does not hold this terminal open.
-  const started = spawnSync(tool("pg_ctl"), ["-D", dataDir, "-l", join(dataDir, "server.log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1`, "-w", "start"], { stdio: "ignore" });
+  const started = spawnSync(tool("pg_ctl"), ["-D", dataDir, "-l", join(dataDir, "server.log"), "-o", `-p ${port} -c listen_addresses=127.0.0.1${process.platform === "win32" ? "" : " -c unix_socket_directories=''"}`, "-w", "start"], { stdio: "ignore" });
   if (started.status !== 0) {
     console.error(`PostgreSQL did not start. See ${join(dataDir, "server.log")}`);
     process.exit(1);

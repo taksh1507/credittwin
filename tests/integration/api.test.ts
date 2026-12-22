@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
+import { ENGINE_VERSION } from "@/domain/simulate";
 import { balancedProfile, Client, newKey, planBody } from "./client";
 
 beforeAll(async () => {
@@ -124,7 +125,7 @@ describe("saving plans", () => {
     const { id } = await savedPlan();
     const fresh = new PrismaClient();
     const plan = await fresh.plan.findUnique({ where: { id } });
-    expect(plan?.engineVersion).toBe("1.0.0");
+    expect(plan?.engineVersion).toBe(ENGINE_VERSION);
     await fresh.$disconnect();
   });
 });

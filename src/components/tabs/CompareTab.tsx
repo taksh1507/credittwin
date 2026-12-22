@@ -54,7 +54,7 @@ export function CompareTab() {
                 </tr>
               ))}
               {row("Minimums still needed", (p) => {
-                const open = p.path.minimums.map((m, i) => ({ m, c: cards[i] })).filter((x) => x.m.outstandingAfterDraft !== "0");
+                const open = p.path.minimums.map((m, i) => ({ m, c: cards[i] })).filter((x) => x.m.outstandingAfterDraft !== "0" && x.m.status !== "none_due");
                 if (!open.length) return <Flag tone="good">None</Flag>;
                 return open.map(({ m, c }) => (
                   <div key={c.id}>

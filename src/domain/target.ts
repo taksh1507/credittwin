@@ -1,14 +1,13 @@
 // Reverse planning: from a chosen utilisation and date back to the payment, the gap and the first date.
-import { equalUsage } from "./allocation";
 import { addDays, formatDate } from "./date";
 import { buildLedger, capacityFrom, postDate } from "./ledger";
-import { clamp, formatINR, formatPercent, positive, sum } from "./money";
-import { capacities, mandatoryPayments, payment, slotsFor } from "./paths";
-import type { CashEvent, LedgerRow, Payment, Profile } from "./types";
+import { clamp, formatINR, formatPercent, min, positive, sum } from "./money";
+import { capacities, evaluatePath, minimumsUnknown, requiredPath, scheduleFor, type Path } from "./paths";
+import type { CashEvent, Draft, LedgerRow, Payment, Profile } from "./types";
 import { usageFor } from "./usage";
 
 export interface TargetPlan {
-  status: "met_already" | "feasible" | "not_by_date" | "infeasible" | "missed_cutoff" | "blocked" | "no_target";
+  status: "met_already" | "feasible" | "at_risk" | "not_by_date" | "infeasible" | "missed_cutoff" | "blocked" | "no_target";
   usageBps: number;
   postedBy: string;
   totalBalance: bigint;
@@ -53,6 +52,8 @@ export function planTarget(profile: Profile, events: CashEvent[]): TargetPlan {
 
   const usage = usageFor(profile.cards, {});
   if (usage.status === "blocked") return { ...empty, status: "blocked", messages: usage.messages };
+  if (minimumsUnknown(profile))
+    return { ...empty, status: "blocked", messages: ["Add every card's minimum due and due date. A goal cannot be called achievable while a required payment is unknown."] };
 
   const totalBalance = usage.balance!;
   const totalLimit = usage.limit!;
@@ -64,49 +65,42 @@ export function planTarget(profile: Profile, events: CashEvent[]): TargetPlan {
   const latestStart = addDays(target.postedBy, -profile.postingLagDays);
   const missed = latestStart < profile.asOf;
   const byDate = missed ? null : capacityFrom(base, profile.reserve, latestStart);
-  const maxByDate = byDate ? clamp(byDate.amount, 0n, caps.payable) : 0n;
-
-  // Capacity only changes on event dates, so those (and today) are the only dates worth testing.
-  const dates = [...new Set([profile.asOf, ...events.map((e) => e.on).filter((d) => d >= profile.asOf)])].sort();
-  const firstStart =
-    required === 0n
-      ? profile.asOf
-      : dates.find((d) => clamp(capacityFrom(base, profile.reserve, d).amount, 0n, caps.payable) >= required);
-  const earliestPosting = firstStart ? postDate(profile, firstStart) : null;
-
-  // Build the schedule on the earliest date that meets the goal, preferring the requested date.
-  const startOn = required <= maxByDate ? latestStart : firstStart;
-  const floors = Object.fromEntries(profile.cards.map((c) => [c.id, c.minimumDue ?? 0n]));
-  const slots = slotsFor(profile, [], floors)!;
-  const split = equalUsage(slots, required);
-  const chosenStart = required <= maxByDate && firstStart ? firstStart : startOn;
-  const schedule = chosenStart
-    ? profile.cards
-        .filter((c) => (split[c.id] ?? 0n) > 0n)
-        .map((c) => payment(profile, "top_up", c.id, split[c.id], chosenStart, "Needed for your chosen target"))
-    : [];
-  const dues = mandatoryPayments(profile, schedule);
-  const additionalDues = sum(dues.map((p) => p.amount));
-  const replayStart = chosenStart ?? dates.at(-1)!;
-  const rows = buildLedger(profile, events, [
-    ...profile.cards
-      .filter((c) => (split[c.id] ?? 0n) > 0n)
-      .map((c) => payment(profile, "top_up", c.id, split[c.id], replayStart, "target")),
-    ...dues,
-  ]);
-  const emiRows = rows.filter((r) => r.type === "debit");
-  const horizon = emiRows.at(-1) ?? rows.at(-1)!;
-
   const overCycleBy = positive(required - caps.cycle);
-  const best = totalBalance - maxByDate;
-  const bestBps = totalLimit > 0n ? Number((best * 10000n + totalLimit - 1n) / totalLimit) : null;
+
+  // Every verdict comes from replaying the whole schedule, so it cannot disagree with the ledger.
+  const none: Draft = { initiateOn: profile.asOf, total: 0n, byCard: {} };
+  const replay = (on: string) =>
+    evaluatePath(profile, events, none, scheduleFor(profile, [], on, required, "Needed for your chosen target"));
+  const safe = (path: Path) => path.cash.reserveGap === 0n && path.minimums.every((m) => m.status !== "late" && m.status !== "unfunded");
+  // Capacity only changes on event dates, so those, today and the deadline are the dates worth testing.
+  const dates = [...new Set([profile.asOf, ...events.map((e) => e.on), ...(missed ? [] : [latestStart])])]
+    .filter((d) => d >= profile.asOf)
+    .sort();
+  const firstStart = required === 0n ? profile.asOf : overCycleBy > 0n ? undefined : dates.find((d) => safe(replay(d)));
+  const atDeadline = missed || required === 0n ? null : replay(latestStart);
+  const unsafeAnyway = !safe(requiredPath(profile, events, none));
 
   let status: TargetPlan["status"];
   if (required === 0n) status = "met_already";
   else if (overCycleBy > 0n) status = "infeasible";
   else if (missed) status = "missed_cutoff";
-  else if (required <= maxByDate) status = "feasible";
+  else if (firstStart && firstStart <= latestStart) status = "feasible";
+  else if (!firstStart && unsafeAnyway) status = "at_risk";
   else status = "not_by_date";
+
+  const capacity = byDate ? clamp(byDate.amount, 0n, caps.payable) : 0n;
+  const shortfall = status === "at_risk" ? min(atDeadline!.cash.reserveGap, required) : positive(required - capacity);
+  const maxByDate = status === "at_risk" ? required - shortfall : capacity;
+  const earliestPosting = firstStart && status !== "infeasible" ? postDate(profile, firstStart) : null;
+
+  const offered = status === "feasible" || status === "not_by_date";
+  const schedule = offered && firstStart ? scheduleFor(profile, [], firstStart, required, "Needed for your chosen target") : [];
+  const additionalDues = positive(sum(schedule.map((p) => p.amount)) - required);
+  const shown = evaluatePath(profile, events, none, schedule.length ? schedule : (atDeadline?.payments ?? []));
+  const horizon = shown.rows.filter((r) => r.type === "debit").at(-1) ?? shown.rows.at(-1)!;
+
+  const best = totalBalance - maxByDate;
+  const bestBps = totalLimit > 0n ? Number((best * 10000n + totalLimit - 1n) / totalLimit) : null;
 
   const messages = [
     `Your chosen target of ${formatPercent(BigInt(target.usageBps), 10000n)} allows ${formatINR(allowedBalance)} outstanding on ${formatINR(totalLimit)} of limits.`,
@@ -114,14 +108,22 @@ export function planTarget(profile: Profile, events: CashEvent[]): TargetPlan {
   ];
   if (missed) messages.push(`With ${profile.postingLagDays}-day posting, the cutoff for ${formatDate(target.postedBy)} has already passed.`);
   if (status === "not_by_date" && byDate)
-    messages.push(`Only ${formatINR(maxByDate)} fits by ${formatDate(target.postedBy)}. The limit is ${byDate.bindingRow.label} on ${formatDate(byDate.bindingRow.date)}.`);
+    messages.push(`Only ${formatINR(capacity)} fits by ${formatDate(target.postedBy)}. The limit is ${byDate.bindingRow.label} on ${formatDate(byDate.bindingRow.date)}.`);
+  if (status === "at_risk") {
+    const breach = atDeadline!.cash.firstBreach;
+    messages.push(
+      breach
+        ? `This goal cannot be reached with your reserve intact: cash falls below ${formatINR(profile.reserve)} at ${breach.label} on ${formatDate(breach.date)}. Resolve that first.`
+        : "A required minimum would be late or unfunded. Resolve that first.",
+    );
+  }
   if (status === "infeasible")
     messages.push(`This is ${formatINR(overCycleBy)} more than the supplied cycle can fund with the reserve intact.`);
-  if (status !== "infeasible" && status !== "met_already") {
+  if (status !== "infeasible" && status !== "met_already" && status !== "at_risk") {
     if (earliestPosting) messages.push(`Earliest modelled posting date: ${formatDate(earliestPosting)}.`);
     else messages.push("No date in the supplied events can fund this. Add later income to extend the forecast.");
   }
-  if (additionalDues > 0n) messages.push(`A further ${formatINR(additionalDues)} of minimums is still required.`);
+  if (additionalDues > 0n) messages.push(`Required minimums add ${formatINR(additionalDues)} beyond the goal payment.`);
   messages.push("A posted balance is not the same as a bureau-visible balance. Reporting takes longer.");
 
   return {
@@ -133,10 +135,10 @@ export function planTarget(profile: Profile, events: CashEvent[]): TargetPlan {
     allowedBalance,
     required,
     maxByDate,
-    gap: positive(required - maxByDate),
+    gap: shortfall,
     overCycleBy,
-    earliestPosting: status === "infeasible" ? null : earliestPosting,
-    limitingRow: byDate?.bindingRow ?? null,
+    earliestPosting,
+    limitingRow: status === "at_risk" ? atDeadline!.cash.firstBreach : (byDate?.bindingRow ?? null),
     cashAfterHorizon: horizon.balance,
     horizonEnd: horizon.date,
     additionalDues,

@@ -10,6 +10,7 @@ export function SummaryPanel({ onSave }: { onSave: () => void }) {
   if (!profile || !result) return null;
   const { candidate } = result;
   const unmet = candidate.minimums.filter((m) => m.status === "late" || m.status === "unfunded");
+  const unknown = candidate.minimums.some((m) => m.status === "unknown");
   const planned = candidate.minimums.filter((m) => m.status === "planned");
 
   return (
@@ -31,6 +32,8 @@ export function SummaryPanel({ onSave }: { onSave: () => void }) {
         <li>
           {unmet.length ? (
             <Flag tone="bad">A minimum is not covered</Flag>
+          ) : unknown ? (
+            <Flag tone="warn">Minimums cannot be checked</Flag>
           ) : planned.length ? (
             <Flag tone="warn">{planned.length} minimum still to pay</Flag>
           ) : (

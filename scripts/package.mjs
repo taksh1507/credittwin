@@ -8,7 +8,7 @@ const FILES = [
   "docker-compose.yml", "eslint.config.mjs", "next.config.ts", "package.json", "package-lock.json",
   "playwright.config.ts", "tsconfig.json", "vitest.config.mts",
 ];
-const FOLDERS = ["src", "tests", "prisma", "scripts", "docs"];
+const FOLDERS = [".github", "src", "tests", "prisma", "scripts", "docs"];
 const LIMIT = 10_000_000;
 const output = "CreditTwin_Source.zip";
 

@@ -50,7 +50,7 @@ npm run start
 
 Open http://localhost:3100.
 
-`npm run setup` creates a private PostgreSQL cluster in `.data/postgres` on `127.0.0.1:54329`, generates a random password, writes `DATABASE_URL` to `.env`, applies migrations and generates the Prisma client. It does not touch other databases. Stop it with `npm run db:stop`; start it again with `npm run db:start`.
+`npm run setup` creates a private PostgreSQL cluster in `.data/postgres` on `127.0.0.1:54329`, generates a random password, writes `DATABASE_URL` to `.env`, generates the Prisma client, creates the application and `_test` databases if they are missing, and applies migrations. It does not touch other databases. Stop it with `npm run db:stop`; start it again with `npm run db:start`.
 
 - PostgreSQL not found: set `$env:PG_BIN` to its `bin` folder.
 - Port busy: set `$env:CREDITTWIN_PG_PORT` before the **first** setup.
@@ -118,6 +118,12 @@ $body = @{ profile = $demo.profile } | ConvertTo-Json -Depth 8
 
 Errors are `{"error": {"code", "message", "fields"}}`.
 
+Requests are limited to 600 a minute per session, and the server creates at most 120 new sessions a minute. Over the limit returns 429.
+
+## One schedule, used everywhere
+
+Every suggested schedule (the payment cycle, waiting, a goal plan and saved plans) is built by the same function, `scheduleFor` in `src/domain/paths.ts`, and judged by replaying the same ledger. Minimum payments count towards a goal payment, no card is paid more than it owes, and timing advice uses the scenario on screen. A goal whose replay breaks the reserve is reported as not safe, and a missing due date or minimum withholds the verdict.
+
 ## The repair algorithm and its complexity
 
 Question: keeping the total and date of the early payment, what is the fewest paise that must move between cards so every minimum is met on time and cash never drops below the reserve?
@@ -148,7 +154,8 @@ If the fixed total cannot work, a **different total** is offered and labelled as
 - No score prediction and no claim about what causes a score to change.
 - The forecast ends with the supplied events; the app warns when the horizon is incomplete.
 - One bank account, up to four cards. The slider and the opening challenge's custom split need exactly two cards.
-- Sessions are a demo boundary, not user accounts. There is no rate limiting; do not expose it publicly as is.
+- Sessions are a demo boundary, not user accounts. Rate limits are held in memory by one server process; several instances would need a shared store or a proxy limit.
+- Linux is covered only by the CI workflow (`.github/workflows/ci.yml`).
 - Tested in Chrome only. No screen reader or automated contrast audit was run.
 - Reporting and card rules come from the project brief and were not re-checked against the live sources.
 

@@ -41,7 +41,7 @@ export function TimingTab() {
       </section>
 
       <section className={`panel ${current ? "" : "stale"}`} aria-live="polite">
-        <Flag tone={tone}>{t.recommendation === "wait" ? "Wait" : t.recommendation === "pay_early" ? "Pay early" : "No demonstrated difference"}</Flag>
+        <Flag tone={tone}>{t.recommendation === "wait" ? "Wait" : t.recommendation === "pay_early" ? "Pay early" : t.recommendation === "either" ? "No recommendation" : "No demonstrated difference"}</Flag>
         <p className="headline">{t.headline}</p>
         <ul className="plain-list">{t.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
         <div className="two-up">
@@ -57,7 +57,7 @@ export function TimingTab() {
             </p>
           </div>
         </div>
-        <p className="muted">This comparison uses your income on its expected date.</p>
+        <p className="muted">This comparison includes any salary delay and emergency set above.</p>
       </section>
 
       <section className="panel">

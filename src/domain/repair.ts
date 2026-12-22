@@ -67,8 +67,11 @@ function requiredFromDraft(profile: Profile, events: CashEvent[], draft: Draft, 
 
 /** Move money from surplus to shortfall; trim or top up so the split sums to `total`. */
 function fit(profile: Profile, proposal: Record<string, bigint>, floors: Record<string, bigint>, total: bigint) {
+  // A transfer posting after the due date must leave room for the minimum paid separately.
+  const cap = (c: Profile["cards"][number]) =>
+    c.dueOn && postDate(profile, profile.draft.initiateOn) > c.dueOn ? positive(c.current - (c.minimumDue ?? 0n)) : c.current;
   const split: Record<string, bigint> = Object.fromEntries(
-    profile.cards.map((c) => [c.id, clamp(proposal[c.id] ?? 0n, floors[c.id] ?? 0n, c.current)]),
+    profile.cards.map((c) => [c.id, clamp(proposal[c.id] ?? 0n, floors[c.id] ?? 0n, cap(c))]),
   );
   let excess = sum(Object.values(split)) - total;
   // Take from the later-due card first: its money can wait longest.
@@ -82,7 +85,7 @@ function fit(profile: Profile, proposal: Record<string, bigint>, floors: Record<
   }
   for (const card of [...donors].reverse()) {
     if (excess >= 0n) break;
-    const add = min(-excess, card.current - split[card.id]);
+    const add = min(-excess, positive(cap(card) - split[card.id]));
     split[card.id] += add;
     excess += add;
   }
@@ -109,7 +112,7 @@ function transfersBetween(profile: Profile, from: Record<string, bigint>, to: Re
 }
 
 const passes = (path: Path) =>
-  path.cash.reserveGap === 0n && path.minimums.every((m) => m.status !== "late" && m.status !== "unfunded");
+  path.trimmed === 0n && path.cash.reserveGap === 0n && path.minimums.every((m) => m.status !== "late" && m.status !== "unfunded");
 
 export function smallestRepair(profile: Profile, events: CashEvent[]): Repair {
   const draft = profile.draft;
@@ -131,6 +134,8 @@ export function smallestRepair(profile: Profile, events: CashEvent[]): Repair {
     return passes(result) ? { proposed, result, binding } : null;
   };
 
+  const overpays = (extra: bigint) =>
+    `As entered, ${formatINR(extra)} would overpay a card: its minimum is due before this payment posts and has to be paid separately.`;
   const same = attempt(draft.total);
   if (same) {
     const moved = movedBetween(draft.byCard, same.proposed.byCard, ids) / 2n;
@@ -140,7 +145,7 @@ export function smallestRepair(profile: Profile, events: CashEvent[]): Repair {
       proposed: same.proposed,
       moved,
       transfers: transfersBetween(profile, draft.byCard, same.proposed.byCard),
-      explanation: same.binding,
+      explanation: original.trimmed > 0n ? [overpays(original.trimmed), ...same.binding] : same.binding,
       result: same.result,
     };
   }
@@ -150,7 +155,10 @@ export function smallestRepair(profile: Profile, events: CashEvent[]): Repair {
   const room = capacityFrom(rows, profile.reserve, draft.initiateOn);
   const minimumsNeeded = sum(profile.cards.map((c) => c.minimumDue ?? 0n));
   const reason = `${formatINR(draft.total)} cannot work. The first limit is ${room.bindingRow.label} on ${formatDate(room.bindingRow.date)}: at most ${formatINR(positive(room.amount))} can be paid on ${formatDate(draft.initiateOn)} with the ${formatINR(profile.reserve)} reserve intact.`;
-  const candidates = [min(draft.total, positive(room.amount)), min(positive(room.amount), minimumsNeeded)];
+  const candidates = [
+    min(draft.total, positive(room.amount), draft.total - original.trimmed),
+    min(positive(room.amount), minimumsNeeded),
+  ];
   for (const total of candidates) {
     const found = total === draft.total ? null : attempt(total);
     if (found)

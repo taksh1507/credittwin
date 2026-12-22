@@ -12,7 +12,7 @@ import { compareTiming, REPORTING_RULES } from "./timing";
 import type { Draft, Profile } from "./types";
 import { usageFor } from "./usage";
 
-export const ENGINE_VERSION = "1.0.0";
+export const ENGINE_VERSION = "1.1.0";
 export const CHALLENGE_DELAY_DAYS = 7;
 
 export const ASSUMPTIONS = [
@@ -55,7 +55,13 @@ function challenge(profile: Profile) {
   );
   const first = profile.cards.find((c) => c.id === ratioSorted[0].cardId)!;
   const options = [
-    option(profile, events, "concentrate", `All to ${cardName(first)}`, concentrate),
+    option(
+      profile,
+      events,
+      "concentrate",
+      Object.values(concentrate).filter((v) => v > 0n).length > 1 ? `${cardName(first)} first, then the rest` : `All to ${cardName(first)}`,
+      concentrate,
+    ),
     option(profile, events, "balance", "Split to even out usage", equalUsage(slots, profile.draft.total)),
     option(profile, events, "yours", "Your split", profile.draft.byCard),
   ];
@@ -77,7 +83,6 @@ export function simulate(profile: Profile) {
   const candidate = requiredPath(profile, events, profile.draft);
   const caps = capacities(profile, events);
   const cycle = cyclePaths(profile, events, profile.draft);
-  const calmCycle = cyclePaths(profile, applyStress(profile, calm), profile.draft);
 
   const cycleSlots = slotsFor(profile, [], Object.fromEntries(profile.cards.map((c) => [c.id, c.minimumDue ?? 0n])));
   const strategies = [];
@@ -115,6 +120,9 @@ export function simulate(profile: Profile) {
   if (unpaid !== null && unpaid > 0n)
     warnings.push(`${formatINR(unpaid)} of the billed amount would stay unpaid. Interest may apply and the interest-free period may be lost. Fees are unknown and not included.`);
 
+  if (candidate.trimmed > 0n)
+    warnings.push(`${formatINR(candidate.trimmed)} of the proposal would overpay a card, because its minimum is due before the payment posts. Schedules leave that amount out.`);
+
   const usage = usageFor(profile.cards, {});
   const dueDates = profile.cards.map((c) => c.dueOn).filter((d): d is string => !!d && d >= profile.asOf).sort();
   const trace = [
@@ -145,7 +153,7 @@ export function simulate(profile: Profile) {
     repair: smallestRepair(profile, events),
     target: planTarget(profile, events),
     stress: stressReport(profile),
-    timing: compareTiming(profile, calmCycle.early, calmCycle.wait, capacities(profile, applyStress(profile, calm)).settleOn),
+    timing: compareTiming(profile, cycle.early, cycle.wait, caps.settleOn),
     warnings,
     assumptions: ASSUMPTIONS,
     trace,

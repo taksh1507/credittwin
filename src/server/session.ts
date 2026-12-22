@@ -2,6 +2,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { db } from "./db";
 import { ApiError } from "./http";
+import { LIMITS, rateLimit } from "./rate-limit";
 
 export const COOKIE = "ct_session";
 export const SESSION_DAYS = 7;
@@ -24,6 +25,7 @@ export async function findSession(request: Request) {
 export async function requireSession(request: Request) {
   const session = await findSession(request);
   if (!session) throw new ApiError(401, "session_expired", "Your demo session has expired. Start a new one to continue.");
+  rateLimit(`session:${session.id}`, LIMITS.session);
   return session;
 }
 
@@ -33,6 +35,7 @@ function cookie(request: Request, value: string, maxAge: number) {
 }
 
 export async function createSession(request: Request) {
+  rateLimit("new-sessions", LIMITS.newSessions);
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   // Expired sessions and everything they own are removed whenever a new one starts.

@@ -93,8 +93,15 @@ export function observationProblem(profile: Profile, actions: Payment[], existin
       const unposted = progress.initiated - progress.posted;
       if (next.amount > unposted)
         return { field: "amount", message: unposted > 0n ? `Only ${formatINR(unposted)} has been started and not yet posted` : "Record the payment as started first" };
-      const started = existing.flatMap((o) => (o.data.type === "initiation" && o.data.actionId === next.actionId ? [o.data.on] : [])).sort()[0];
-      if (started && next.on < started) return { field: "on", message: "A payment cannot post before it was started" };
+      // At every posting date, the money posted so far must already have been started.
+      const of = (type: "initiation" | "posting") =>
+        [...existing.map((o) => o.data), next].flatMap((d) => (d.type === type && d.actionId === next.actionId ? [d] : []));
+      const postings = of("posting");
+      for (const { on } of postings) {
+        const startedBy = sum(of("initiation").filter((d) => d.on <= on).map((d) => d.amount));
+        if (sum(postings.filter((d) => d.on <= on).map((d) => d.amount)) > startedBy)
+          return { field: "on", message: `A payment cannot post before it was started: only ${formatINR(startedBy)} had been started by ${formatDate(on)}` };
+      }
     }
   }
   if (next.type === "balance" && !profile.cards.some((c) => c.id === next.cardId))

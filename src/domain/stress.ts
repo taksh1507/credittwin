@@ -2,7 +2,7 @@
 import { addDays, formatDate } from "./date";
 import { applyStress, buildLedger, capacityFrom, postDate } from "./ledger";
 import { formatINR, positive } from "./money";
-import { requiredPath, type Path } from "./paths";
+import { cyclePaths, minimumsUnknown, requiredPath, type Path } from "./paths";
 import { planTarget } from "./target";
 import { referencesBetween } from "./timing";
 import type { LedgerRow, Profile, Stress } from "./types";
@@ -45,7 +45,7 @@ function check(profile: Profile, stress: Stress, lag: number, snapshotOn: string
       gap: missing.reduce((a, m) => a + (m.outstandingAfterDraft ?? 0n), 0n),
     },
     snapshot: { ok: snapshotOn === null || postDate(p, p.draft.initiateOn) <= snapshotOn, row: null, gap: 0n },
-    target: { ok: !goal || ["feasible", "met_already", "blocked"].includes(goal.status), row: goal?.limitingRow ?? null, gap: goal?.gap ?? 0n },
+    target: { ok: !goal || ["feasible", "met_already"].includes(goal.status), row: goal?.limitingRow ?? null, gap: goal?.gap ?? 0n },
   };
 }
 
@@ -67,6 +67,8 @@ export interface StressReport {
     /** Largest extra expense that keeps the reserve, on top of the current emergency. Null if already broken. */
     spareForReserve: bigint | null;
     spareForZero: bigint | null;
+    /** The same limit if the income-day top-up is skipped. */
+    spareWithoutTopUp: bigint | null;
     breakRow: LedgerRow | null;
   };
   lag: Boundary[];
@@ -79,13 +81,22 @@ export function stressReport(profile: Profile): StressReport {
   const onTime = addDays(profile.draft.initiateOn, 1);
   const snapshotOn = profile.draft.total > 0n ? (referencesBetween(onTime, addDays(onTime, 31))[0]?.on ?? null) : null;
 
+  // A constraint that cannot be calculated is left out and explained, never reported as passing.
+  const goalStatus = profile.target ? planTarget(profile, applyStress(profile, profile.stress)).status : "no_target";
+  const testable = (c: Constraint) =>
+    (c !== "target" || !["blocked", "no_target"].includes(goalStatus)) &&
+    (c !== "minimum" || !minimumsUnknown(profile)) &&
+    (c !== "snapshot" || snapshotOn !== null);
+  if (goalStatus === "blocked") notes.push("Your utilisation goal cannot be tested until the missing card details are added.");
+  if (minimumsUnknown(profile)) notes.push("Minimums cannot be tested, and cash results leave out payments whose amount or date is unknown.");
+
   const salaryEvent = profile.events.find((e) => e.id === profile.stress.salaryEventId);
   const salary = salaryEvent
     ? {
         eventId: salaryEvent.id,
         baseDate: salaryEvent.on,
         boundaries: (["reserve", "zero", "minimum", "target"] as Constraint[])
-          .filter((c) => c !== "target" || profile.target)
+          .filter(testable)
           .map((c) =>
             scan(
               c,
@@ -99,34 +110,40 @@ export function stressReport(profile: Profile): StressReport {
   if (!salary) notes.push("No income event is selected, so salary delay is not tested.");
 
   const events = applyStress(profile, profile.stress);
-  const path: Path = requiredPath(profile, events, profile.draft);
-  const rows = buildLedger(profile, events, path.payments);
   const on = profile.stress.emergency.on;
-  // An expense on `on` is debited before that day's payments, so every row dated `on` or later moves.
-  const after = rows.filter((r) => r.date >= on);
-  const before = rows.filter((r) => r.date < on).at(-1) ?? rows[0];
-  const tight = after.reduce((a, r) => (r.balance < a.balance ? r : a), after[0] ?? before);
-  const spare = tight.balance - profile.reserve;
-  const earlierOk = rows.every((r) => !r.belowReserve);
-  const room = capacityFrom(rows, profile.reserve, on);
+  const room = (rows: LedgerRow[]) => {
+    // An expense on `on` is debited before that day's payments, so every row dated `on` or later moves.
+    const after = rows.filter((r) => r.date >= on);
+    const before = rows.filter((r) => r.date < on).at(-1) ?? rows[0];
+    const tight = after.reduce((a, r) => (r.balance < a.balance ? r : a), after[0] ?? before);
+    const spare = tight.balance - profile.reserve;
+    const earlierOk = rows.every((r) => !r.belowReserve);
+    return { tight, forReserve: earlierOk && spare >= 0n ? spare : null, forZero: tight.balance >= 0n ? positive(tight.balance) : null };
+  };
+  // The planned schedule includes the income-day top-up; spending that money is not spare.
+  const planned = room(cyclePaths(profile, events, profile.draft).early.rows);
+  const path: Path = requiredPath(profile, events, profile.draft);
+  const required = room(buildLedger(profile, events, path.payments));
+  const fromToday = capacityFrom(buildLedger(profile, events, path.payments), profile.reserve, on);
 
   const lag = (["reserve", "minimum", "snapshot", "target"] as Constraint[])
-    .filter((c) => (c !== "target" || profile.target) && (c !== "snapshot" || snapshotOn))
+    .filter(testable)
     .map((c) =>
       scan(c, 14, (v) => check(profile, profile.stress, v, snapshotOn)[c], (v) => `${v}-day posting`),
     );
 
-  if (profile.draft.total > path.totalPaid) notes.push("Part of the draft is not scheduled.");
+  if (path.trimmed > 0n) notes.push(`${formatINR(path.trimmed)} of the proposal would overpay a card and is left out.`);
   return {
     salary,
     emergency: {
       on,
-      spareForReserve: earlierOk && spare >= 0n ? spare : null,
-      spareForZero: tight.balance >= 0n ? positive(tight.balance) : null,
-      breakRow: tight,
+      spareForReserve: planned.forReserve,
+      spareForZero: planned.forZero,
+      spareWithoutTopUp: required.forReserve,
+      breakRow: planned.tight,
     },
     lag,
     snapshotOn,
-    notes: [...notes, `Largest payment that could start on ${formatDate(on)} with this plan: ${formatINR(positive(room.amount))} more.`],
+    notes: [...notes, `Largest payment that could start on ${formatDate(on)} with only your proposal and the minimums: ${formatINR(positive(fromToday.amount))} more.`],
   };
 }

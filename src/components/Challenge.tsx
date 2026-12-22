@@ -11,7 +11,7 @@ import { AllocationBar, cardLabel, Flag, MoneyField, rupees, toneFor, usageText 
 
 type Option = NonNullable<Result["challenge"]>["options"][number];
 
-const isSafe = (o: Option) => o.path.cash.reserveGap === "0" && o.path.minimums.every((m) => m.status !== "late" && m.status !== "unfunded");
+const isSafe = (o: Option) => o.path.cash.reserveGap === "0" && o.path.minimums.every((m) => m.status !== "late" && m.status !== "unfunded" && m.status !== "unknown");
 
 export function Challenge() {
   const { profile, result, setProfile } = useStore();
@@ -99,7 +99,7 @@ export function Challenge() {
             {winners.length === shown.length
               ? "With these inputs every option holds up."
               : winners.length === 0
-                ? "With these inputs no option keeps both the dues and the reserve."
+                ? "With these inputs no option is shown to keep both the dues and the reserve."
                 : `${winners.map((w) => w.label).join(" and ")} ${winners.length > 1 ? "hold" : "holds"} up.`}
             {choice && <span className="guess"> You chose “{challenge.options.find((o) => o.id === choice)!.label}”.</span>}
           </p>
@@ -139,7 +139,7 @@ export function Challenge() {
                       const left = m.outstandingAfterDraft;
                       return (
                         <td key={o.id}>
-                          {left === "0" ? <Flag tone="good">Covered</Flag> : <Flag tone="warn">{rupees(left)} still needed{m.dueOn ? ` by ${formatDate(m.dueOn)}` : ""}</Flag>}
+                          {left === null ? <Flag tone="warn">Unknown</Flag> : left === "0" ? <Flag tone="good">Covered</Flag> : <Flag tone="warn">{rupees(left)} still needed{m.dueOn ? ` by ${formatDate(m.dueOn)}` : ""}</Flag>}
                         </td>
                       );
                     })}

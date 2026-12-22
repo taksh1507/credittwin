@@ -26,6 +26,8 @@ export function StressTab() {
   const hidden = path.rows.length - rows.length;
 
   const show = (rowId: string) => {
+    // Show whichever chart contains the row.
+    if (!result[plan].rows.some((r) => r.id === rowId)) setPlan(plan === "candidate" ? "cycle" : "candidate");
     setFull(true);
     setHighlight(rowId);
     setTimeout(() => document.getElementById(`row-${rowId}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
@@ -75,6 +77,12 @@ export function StressTab() {
           </>
         )}
         <h3>Unexpected expense on {formatDate(stress.emergency.on)}</h3>
+        <p className="muted">
+          Measured with the income-day top-up included.
+          {stress.emergency.spareWithoutTopUp !== null && stress.emergency.spareWithoutTopUp !== spare
+            ? ` If you skip the top-up, up to ${formatINR(stress.emergency.spareWithoutTopUp)} more fits.`
+            : ""}
+        </p>
         {spare === null ? (
           <Flag tone="bad">Cash already goes below the reserve, so there is no spare room</Flag>
         ) : (
@@ -93,6 +101,7 @@ export function StressTab() {
         )}
         <h3>Slow posting</h3>
         <div className="boundaries">{stress.lag.map(boundary)}</div>
+        {stress.notes.map((n) => <p key={n} className="note">{n}</p>)}
         {stress.snapshotOn && <p className="muted">The reporting date tested is {formatDate(stress.snapshotOn)}.</p>}
       </section>
 

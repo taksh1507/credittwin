@@ -39,14 +39,14 @@ function tiny(): Profile {
       { id: "emi", kind: "emi", on: "2026-12-26", amount: big(120) },
       { id: "pay", kind: "salary", on: `2026-12-${25 + rand(6)}`, amount: big(250) },
     ],
-    draft: { initiateOn: "2026-12-22", total: toA + toB, byCard: { A: toA, B: toB } },
+    draft: { initiateOn: rand(4) === 0 ? `2026-12-${23 + rand(8)}` : "2026-12-22", total: toA + toB, byCard: { A: toA, B: toB } },
     stress: { salaryEventId: "pay", delayDays: 0, emergency: { on: "2026-12-25", amount: 0n } },
     target: null,
     reviewOn: null,
   };
 }
 
-const passes = (p: Path) => p.cash.reserveGap === 0n && p.minimums.every((m) => m.status !== "late" && m.status !== "unfunded");
+const passes = (p: Path) => p.trimmed === 0n && p.cash.reserveGap === 0n && p.minimums.every((m) => m.status !== "late" && m.status !== "unfunded");
 const abs = (v: bigint) => (v < 0n ? -v : v);
 
 describe("smallest correction against exhaustive search", { timeout: 120_000 }, () => {

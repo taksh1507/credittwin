@@ -14,7 +14,7 @@ Windows 11 Home (build 26300) · Node.js 24.18.0 · npm 11.16.0 · PostgreSQL 18
 |---|---|---|
 | Lint | `npm run lint` | no errors |
 | Types | `npm run typecheck` | no errors |
-| Unit | `npm test` | 50 passed: 28 acceptance, 19 edge, 3 invariant |
+| Unit | `npm test` | 67 passed: 28 acceptance, 19 edge, 3 invariant, 16 audit regressions, 1 rate limit |
 | Integration (real PostgreSQL, `credittwin_test`) | `npm run test:integration` | 17 passed |
 | Production build | `npm run build` | succeeded |
 | Browser, against the production server | `npm run test:e2e` | 16 passed: 8 tests at 1440×900 and at 360×780 mobile emulation |
@@ -22,6 +22,8 @@ Windows 11 Home (build 26300) · Node.js 24.18.0 · npm 11.16.0 · PostgreSQL 18
 One warning appears: Prisma says `package.json#prisma` is deprecated and will be removed in Prisma 7. It has no effect on version 6.
 
 ## Clean install from the archive
+
+This was run on the first version, before the audit fixes, and has not been repeated.
 
 The archive was extracted into an empty folder, then `npm ci`, `npm run setup` (new database on port 54331) and `npm run check` all succeeded: 50 unit, 17 integration and 16 browser tests passed. The archive held no `.env`, database, `node_modules` or build output, and a search for the generated database password found nothing. The only later edit is this paragraph and any dependency note below.
 
@@ -46,6 +48,27 @@ The archive was extracted into an empty folder, then `npm ci`, `npm run setup` (
 
 Two test expectations were also wrong and were corrected: with no review date the intended answer is "wait", and resetting the scenario keeps an applied repair.
 
+## Code audit fixes (engine 1.1.0)
+
+The 16 regression tests in `tests/unit/audit.test.ts` were written first and all failed against the previous code. They use their own scenarios, so amounts can differ from the audit's examples.
+
+| Audit item | Change |
+|---|---|
+| CT-01, CT-02 | Timing uses the active delay and emergency, and never advises a payment that overdraws the account |
+| CT-03 to CT-05 | A goal is judged by replaying its full schedule, minimums included |
+| CT-06 | Spare cash for an emergency allows for the planned income-day top-up |
+| CT-07, CT-08, CT-12 | No card is paid more than it owes; a late-posting proposal no longer replaces the minimum |
+| CT-09, CT-10, CT-18 | Checks that cannot be calculated are withheld, not passed |
+| CT-11 | A posting cannot exceed what had been started by its date |
+| CT-13, CT-14 | One schedule builder, with regression tests |
+| CT-15 | "All to" is used only when the money reaches one card |
+| CT-16, CT-17 | Setup and integration tests create missing databases (checked on Windows) |
+| CT-19 | GitHub Actions workflow added; it runs once the branch is pushed |
+| CT-20 | In-memory request limits |
+| CT-21 | `deepmerge-ts` and `effect` pinned to patched versions |
+
+The fictional sample's figures did not change.
+
 ## Screenshots (`docs/screenshots`, `desktop-` and `mobile-`)
 
 | The ₹1 difference | Combined shock repair | Saved evidence |
@@ -56,14 +79,15 @@ Two test expectations were also wrong and were corrected: with no review date th
 
 ## Dependency advisories
 
-`npm audit` reports 4 high-severity advisories, all in one chain: the Prisma command-line tool depends on older `deepmerge-ts` and `effect`. They concern processing hostile input in those libraries; here the tool only reads this project's own configuration and schema. The suggested fix is a breaking upgrade to Prisma 7, which has not been applied or tested.
+`npm audit` reported 4 high-severity advisories through the Prisma command-line tool's `deepmerge-ts` and `effect`. `package.json` overrides both with patched versions, and `npm audit` now reports 0. `npm run check` passed with the overrides.
 
 ## Not verified
 
 - `docker-compose.yml` (no Docker daemon on the build machine).
+- The CI workflow itself (not yet run on GitHub).
 - macOS and Linux; Firefox, Safari and Edge; a physical phone.
 - Screen reader use, a full keyboard pass of every screen, and measured colour contrast. Keyboard tests cover the opening decision, the repair and tab arrow keys.
 - The loading spinner is not asserted by a test.
 - Month and leap-year handling is unit tested, not exercised through the interface.
-- Load, rate limiting and security testing beyond the listed API tests.
+- Load testing, and security testing beyond the listed API tests.
 - No deployment. The RBI and CIBIL sources were not re-checked; the rules follow the project brief.
