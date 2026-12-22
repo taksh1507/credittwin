@@ -155,7 +155,7 @@ If the fixed total cannot work, a **different total** is offered and labelled as
 - The forecast ends with the supplied events; the app warns when the horizon is incomplete.
 - One bank account, up to four cards. The slider and the opening challenge's custom split need exactly two cards.
 - Sessions are a demo boundary, not user accounts. Rate limits are held in memory by one server process; several instances would need a shared store or a proxy limit.
-- Linux is covered only by the CI workflow (`.github/workflows/ci.yml`).
+- On Linux, the tests run in CI against its own PostgreSQL server; the private-cluster setup script has not been run there.
 - Tested in Chrome only. No screen reader or automated contrast audit was run.
 - Reporting and card rules come from the project brief and were not re-checked against the live sources.
 

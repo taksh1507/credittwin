@@ -63,7 +63,7 @@ The 16 regression tests in `tests/unit/audit.test.ts` were written first and all
 | CT-13, CT-14 | One schedule builder, with regression tests |
 | CT-15 | "All to" is used only when the money reaches one card |
 | CT-16, CT-17 | Setup and integration tests create missing databases (checked on Windows) |
-| CT-19 | GitHub Actions workflow added; it runs once the branch is pushed |
+| CT-19 | GitHub Actions workflow added; its first run passed on Ubuntu, all steps including the browser tests |
 | CT-20 | In-memory request limits |
 | CT-21 | `deepmerge-ts` and `effect` pinned to patched versions |
 
@@ -84,8 +84,8 @@ The fictional sample's figures did not change.
 ## Not verified
 
 - `docker-compose.yml` (no Docker daemon on the build machine).
-- The CI workflow itself (not yet run on GitHub).
-- macOS and Linux; Firefox, Safari and Edge; a physical phone.
+- The `npm run setup` private-cluster script on Linux (CI uses its own PostgreSQL server).
+- macOS (Linux is covered by CI only); Firefox, Safari and Edge; a physical phone.
 - Screen reader use, a full keyboard pass of every screen, and measured colour contrast. Keyboard tests cover the opening decision, the repair and tab arrow keys.
 - The loading spinner is not asserted by a test.
 - Month and leap-year handling is unit tested, not exercised through the interface.
