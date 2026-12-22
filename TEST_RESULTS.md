@@ -69,7 +69,7 @@ The fictional sample's figures did not change.
 
 ## Screen redesign
 
-The screens were rebuilt as a four-step form and a plain-language advice page. The engine gained one function, `suggestPayment`, which is tested against an independent ledger replay. The browser tests were rewritten for the new screens. CI has not yet run on this version.
+The screens were rebuilt as a four-step form and a plain-language advice page. The engine gained one function, `suggestPayment`, which is tested against an independent ledger replay. The browser tests were rewritten for the new screens. CI on Ubuntu passed for this version (commit 79a9d0c), including the browser tests.
 
 ## Release audit fixes (engine 1.2.0)
 
