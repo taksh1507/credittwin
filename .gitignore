@@ -11,6 +11,7 @@ next-env.d.ts
 *.zip
 build/
 .claude/
+.vercel/
 
 # Generated documents; rebuild with npm run docs:summary
 *.pdf

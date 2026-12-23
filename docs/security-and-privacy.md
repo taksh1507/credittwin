@@ -16,7 +16,7 @@ CreditTwin is a demonstration. It does not connect to banks or credit bureaus, e
 | Rate limits | 600 requests a minute per session; 120 new sessions a minute per server process |
 | Quotas | 50 plans and 120 score entries per session; 200 records per plan |
 | Errors and logs | Generic 500 with a reference; logs contain only that reference and the error class |
-| Response headers | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, restrictive `Permissions-Policy`; API responses are `private, no-store` |
+| Response headers | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, restrictive `Permissions-Policy`, `Strict-Transport-Security`, and a `Content-Security-Policy` in production builds; API responses are `private, no-store` |
 | Database access | Prisma parameterised queries; the one raw query uses a tagged template. The setup script binds the private cluster to `127.0.0.1` |
 | Secrets | `.env` is ignored by Git; `.env.example` holds placeholders |
 
@@ -30,7 +30,7 @@ CreditTwin is a demonstration. It does not connect to banks or credit bureaus, e
 ## Limitations
 
 - No user accounts or authentication. Anyone with a session cookie has that session.
-- No Content-Security-Policy or HSTS header.
+- The Content-Security-Policy allows inline scripts and styles, which Next.js static pages need. It blocks outside origins and framing, but not injected inline script.
 - Data is not encrypted at rest by the application.
 - Rate limits are in memory, per process; the new-session limit is global, so one client can use it up.
 - Requests with neither `Origin` nor `Sec-Fetch-Site` (non-browser clients) pass the origin check; they still need a session cookie.
@@ -39,4 +39,4 @@ CreditTwin is a demonstration. It does not connect to banks or credit bureaus, e
 
 ## Recommended before real use (not implemented)
 
-Real authentication, a Content-Security-Policy and HSTS behind TLS, rate limiting at a proxy or shared store, scheduled deletion of expired data, encryption and a retention policy, audit logging, and a review against the applicable data protection law.
+Real authentication, a nonce-based Content-Security-Policy, rate limiting at a proxy or shared store, scheduled deletion of expired data, encryption and a retention policy, audit logging, and a review against the applicable data protection law.

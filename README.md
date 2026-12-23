@@ -244,7 +244,7 @@ Money is held as `BigInt` paise, so calculations use no floating-point currency.
 
 **Requirements**
 
-- Node.js 24 (tested with 24.18.0 locally and Node 24 in CI). Node.js 22 is intended to work but has no recorded test run.
+- Node.js 24 (tested with 24.18.0 locally and Node 24 in CI).
 - PostgreSQL 14 or newer, with its server binaries installed (tested with 18 locally and 17 in CI).
 - Google Chrome, only for the browser tests.
 
@@ -348,7 +348,7 @@ Demo sessions are **not** user authentication, and CreditTwin holds no security 
 - A limited financial model: one bank account, up to four cards, and a forecast that ends with the events you enter.
 - Interest, fees, new purchases, weekends and holidays are not modelled.
 - Reporting dates are illustrative rules, not checked against any lender.
-- No Content-Security-Policy or HSTS header. `npm run start` listens on all network interfaces.
+- The Content-Security-Policy still allows inline scripts and styles. `npm run start` listens on all network interfaces.
 - No hosted deployment. `docker-compose.yml` is provided but has not been run.
 - Browser tests run in Chrome or Chromium only. Firefox, Safari, Edge and physical phones are untested.
 - No screen reader testing, full keyboard pass or measured colour contrast.

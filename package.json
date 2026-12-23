@@ -4,7 +4,7 @@
   "private": true,
   "description": "Plan credit card payments around cash, bills and due dates. Fictional sample data; no bank or bureau connection.",
   "engines": {
-    "node": ">=20.19"
+    "node": "24.x"
   },
   "scripts": {
     "setup": "node scripts/db.mjs start && prisma generate && node scripts/ensure-db.mjs && prisma migrate deploy",
