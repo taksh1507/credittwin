@@ -24,7 +24,7 @@ The engine is pure, so most behaviour is tested without a database or browser. T
 
 ## Local automated tests
 
-**Date:** 24 December 2026. **Environment:** Windows 11 (build 26300), Node.js 24.18.0, PostgreSQL 18, Google Chrome.
+**Date:** 24 December 2026, on the code of commit `06fb904`. Commit `4ed7314` then changed one line of on-screen wording; the local suite was not rerun for it. **Environment:** Windows 11 (build 26300), Node.js 24.18.0, PostgreSQL 18, Google Chrome.
 
 | Step | Result |
 |---|---|
@@ -39,11 +39,21 @@ The nine tests in `shocks.spec.ts` were run before the fix they cover and all fa
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` runs the same steps on Ubuntu with PostgreSQL 17 for every push. Results are on the repository's Actions page.
+`.github/workflows/ci.yml` runs the same steps on Ubuntu with PostgreSQL 17 for every push. 
+
+| Commit | Result |
+|---|---|
+| `85cbef0` | passed |
+| `06fb904` | failed: 153 unit and 24 integration tests passed; 42 of 44 browser tests passed. One journey test, at both sizes, matched the same phrase twice |
+| `4ed7314` | fixes that wording; the run had not finished when this page was written. See the repository's Actions page |
 
 ## Production checks
 
 These run against <https://credittwin.vercel.app/> and are not part of CI. They use fictional data.
+
+### Commit `4ed7314`, 24 December 2026
+
+Deployed to production (Vercel reports the deployment ready). **No browser tests or smoke tests have been run against the live site for this version**, including the salary-delay and extra-expense workflows. Those are covered by local tests only.
 
 ### Commit `85cbef0`, 23 December 2026
 
