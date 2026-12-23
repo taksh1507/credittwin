@@ -1,6 +1,6 @@
 # Deployment
 
-There is **no hosted deployment yet**. This page covers Vercel with Neon PostgreSQL, then a server you control. Local development is covered in the [README](../README.md#run-it-locally).
+The application is deployed at <https://credittwin.vercel.app/> (Vercel, region `iad1`, with Neon PostgreSQL 18 in AWS US East 1). The firewall rule in step 6 is **not** configured on that deployment. This page records how to set up Vercel with Neon, then a server you control. Local development is covered in the [README](../README.md#run-it-locally).
 
 ## Vercel and Neon
 
@@ -15,7 +15,7 @@ Both services have free plans with usage limits. Vercel's Hobby plan is for pers
 
 ### 1. Create the database
 
-1. Sign in at [neon.com](https://neon.com) and create a project on the Free plan. Note the region; Singapore is the closest to India.
+1. Sign in at [neon.com](https://neon.com) and create a project on the Free plan. Note the region; the live deployment uses AWS US East 1.
 2. Open **Connect** and copy two connection strings for the same database and role:
    - **Pooled** (host contains `-pooler`): used by the running application.
    - **Direct** (no `-pooler`): used for migrations.
@@ -40,7 +40,9 @@ Remove-Item Env:DATABASE_URL
 
 Expect `All migrations have been successfully applied.` Do not run `npm run setup` or `npm run test:integration` while that variable points at production.
 
-Run this again, before deploying, whenever a new folder appears in `prisma/migrations`. Migrations are not run by the build. Keep each migration compatible with the version already deployed.
+For the live database, the manual GitHub Actions workflow `neon-migrate.yml` does the same using the `NEON_DATABASE_URL` repository secret.
+
+Run migrations again, before deploying, whenever a new folder appears in `prisma/migrations`. Migrations are not run by the build. Keep each migration compatible with the version already deployed.
 
 ### 3. Connect GitHub to Vercel
 
@@ -62,7 +64,7 @@ Leave Preview without a database, or give it a separate Neon branch, so that pre
 
 ### 5. Deploy
 
-Press **Deploy**. Then set **Settings, Functions, Function Region** to the region nearest the database (`sin1` for Neon in Singapore) and redeploy. Later pushes to `main` deploy automatically and do not wait for GitHub Actions, so check that CI passed.
+Press **Deploy**. Then set **Settings, Functions, Function Region** to the region nearest the database (`iad1` for Neon in US East) and redeploy. Later pushes to `main` deploy automatically and do not wait for GitHub Actions, so check that CI passed.
 
 ### 6. Add the firewall rule
 

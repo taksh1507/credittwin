@@ -8,6 +8,8 @@
 
 *Understand your credit. Simulate your decisions. Build a better financial future.*
 
+**Live application: [credittwin.vercel.app](https://credittwin.vercel.app/)** (choose **Try demo**; use made-up figures only)
+
 [![CI](https://github.com/taksh1507/credittwin/actions/workflows/ci.yml/badge.svg)](https://github.com/taksh1507/credittwin/actions/workflows/ci.yml)
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
@@ -312,12 +314,12 @@ Recorded result of [CI run 51350127400](https://github.com/taksh1507/credittwin/
 
 | Test category | Passed |
 |---|---:|
-| Unit tests | 144 |
+| Unit tests | 153 |
 | Integration tests | 24 |
-| End-to-end tests | 26 |
-| **Total** | **194** |
+| End-to-end tests | 44 |
+| **Total** | **221** |
 
-The same run completed the production build, ESLint, the TypeScript check and `npm audit` with 0 vulnerabilities. The end-to-end figure is 13 tests, each at 1440×900 and 360×780.
+The same run completed the production build, ESLint, the TypeScript check and `npm audit` with 0 vulnerabilities. The end-to-end figure is 22 tests, each at 1440×900 and 360×780. These are local and CI results; checks run against the live site are listed separately in [testing](docs/testing.md#production-checks).
 
 | Practice | Why it matters |
 |---|---|
@@ -349,7 +351,7 @@ Demo sessions are **not** user authentication, and CreditTwin holds no security 
 - Interest, fees, new purchases, weekends and holidays are not modelled.
 - Reporting dates are illustrative rules, not checked against any lender.
 - The Content-Security-Policy still allows inline scripts and styles. `npm run start` listens on all network interfaces.
-- No hosted deployment. `docker-compose.yml` is provided but has not been run.
+- The hosted copy is a demonstration on free plans, with no user accounts and no firewall rate limit. `docker-compose.yml` is provided but has not been run.
 - Browser tests run in Chrome or Chromium only. Firefox, Safari, Edge and physical phones are untested.
 - No screen reader testing, full keyboard pass or measured colour contrast.
 - No load or penetration testing.
@@ -357,7 +359,7 @@ Demo sessions are **not** user authentication, and CreditTwin holds no security 
 
 ## Three-minute reviewer journey
 
-Run the application locally, then:
+Open the [live application](https://credittwin.vercel.app/), or run it locally, then:
 
 1. **Launch the demo:** on the home page, choose **Try demo**.
 2. **Explore credit health:** read utilisation and "What to check next".

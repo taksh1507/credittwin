@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DEMO_AS_OF, demoProfile } from "@/domain/demo";
 import { addDays } from "@/domain/date";
 import { blankProfile } from "@/domain/sample";
+import { testControls, withoutShocks } from "@/domain/scenario";
 import type { WireProfile } from "@/domain/schema";
 import { todayInIndia, type DataSet, type ScoreEntry } from "@/domain/scores";
 import { api, type PlanSummary } from "./api";
@@ -36,14 +37,14 @@ interface Saved {
 }
 
 function workspace(profile: WireProfile, ready: boolean, extra: Partial<Workspace> = {}): Workspace {
+  const controls = testControls(profile, { testDelay: 7, testExpense: { amount: "500000", on: addDays(profile.asOf, 3) } });
   return {
     profile,
     original: profile,
     history: [],
     ready,
     form: null,
-    testDelay: 7,
-    testExpense: { amount: "500000", on: addDays(profile.asOf, 3) },
+    ...controls,
     stressBase: "plan",
     splitTrial: null,
     savedSignature: null,
@@ -51,6 +52,9 @@ function workspace(profile: WireProfile, ready: boolean, extra: Partial<Workspac
     ...extra,
   };
 }
+
+/** Keeps the stress screens showing the shocks of the plan that is now active. */
+const synced = (w: Workspace): Workspace => ({ ...w, ...testControls(w.profile, w) });
 
 /** The demo's stress screens start from the explicit all-to-one-card example. */
 const demoWorkspace = () => workspace(demoProfile(), true, { stressBase: "concentrate" });
@@ -181,16 +185,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return {
       patch: (next: Partial<Workspace>) => change((w) => ({ ...w, ...next })),
       apply: (fn: (p: WireProfile) => WireProfile, extra: Partial<Workspace> = {}) =>
-        change((w) => ({ ...w, history: [...w.history.slice(-19), w.profile], profile: fn(w.profile), ...extra })),
-      edit: (fn: (p: WireProfile) => WireProfile) => change((w) => ({ ...w, profile: fn(w.profile), original: fn(w.original) })),
+        change((w) => synced({ ...w, history: [...w.history.slice(-19), w.profile], profile: fn(w.profile), ...extra })),
+      edit: (fn: (p: WireProfile) => WireProfile) =>
+        // The history gets the setting too, so that Undo never reverts it along with a trial.
+        change((w) => ({ ...w, profile: fn(w.profile), original: fn(w.original), history: w.history.map(fn) })),
       undo: () =>
-        change((w) => (w.history.length ? { ...w, profile: w.history.at(-1)!, history: w.history.slice(0, -1), splitTrial: null } : w)),
-      resetPlan: () => change((w) => ({ ...w, profile: w.original, history: [...w.history.slice(-19), w.profile], splitTrial: null })),
+        change((w) => (w.history.length ? synced({ ...w, profile: w.history.at(-1)!, history: w.history.slice(0, -1), splitTrial: null }) : w)),
+      resetPlan: () => change((w) => synced({ ...w, profile: w.original, history: [...w.history.slice(-19), w.profile], splitTrial: null })),
       finish: (next: WireProfile, form: Form) =>
         setSaved((s) => ({
           ...s,
           active: "personal",
-          personal: { ...workspace(next, true, { form }), savedSignature: s.personal?.savedSignature ?? null, parentPlan: s.personal?.parentPlan ?? null },
+          // Reset to original returns to these details with salary on time and no extra expense.
+          personal: { ...workspace(next, true, { form, original: withoutShocks(next) }), savedSignature: s.personal?.savedSignature ?? null, parentPlan: s.personal?.parentPlan ?? null },
         })),
       openPlan: (target: DataSet, next: WireProfile, extra: Partial<Workspace>) =>
         setSaved((s) => ({ ...s, active: target, [target]: workspace(next, true, extra) })),

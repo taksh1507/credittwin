@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Activity, CircleDollarSign, Clock } from "lucide-react";
 import type { ReactNode } from "react";
-import { standardSplits, withSplit, withStress } from "@/domain/scenario";
+import { standardSplits, withSplit } from "@/domain/scenario";
 import type { WireProfile } from "@/domain/schema";
 import type { WirePath } from "@/client/api";
 import { Guard } from "@/components/Guard";
@@ -30,9 +30,6 @@ function stressBase(active: WireProfile, ws: Workspace): Base {
   if (!splits) return { profile: active, name: "Your plan", concentrated: false };
   return { profile: withSplit(active, splits.concentrate), name: `All to ${labelOf(active.cards, splits.firstCardId)}`, concentrated: true };
 }
-
-/** Each disruption is tested on its own. */
-export const calm = (p: WireProfile) => withStress(p, 0);
 
 export function StressFrame(props: { title: string; sub: (base: Base) => string; back?: boolean; children: (base: Base, ws: Workspace) => ReactNode }) {
   return (

@@ -52,6 +52,7 @@ function View({ plan, setPlan }: { plan: PlanDetail; setPlan: (p: PlanDetail) =>
   const started = sum((a) => a.initiated);
   const conditional = new Set(plan.result.path?.rows.filter((r) => r.conditional).map((r) => r.id) ?? []);
   const delay = plan.input.stress.delayDays;
+  const expense = plan.input.stress.emergency;
   const records = plan.progress.timeline.filter((t) => t.data.type === "initiation" || t.data.type === "posting");
 
   const changeSplit = () => {
@@ -79,7 +80,7 @@ function View({ plan, setPlan }: { plan: PlanDetail; setPlan: (p: PlanDetail) =>
     <>
       <PageHead
         title={plan.label}
-        sub={`Saved ${savedOn(plan.createdAt)} · ${cards.map((c) => rupees(plan.input.draft.byCard[c.id] ?? "0")).join(" + ")} first · ${delay ? `Salary ${plural(delay, "day")} late` : "Salary on time"}`}
+        sub={`Saved ${savedOn(plan.createdAt)} · ${cards.map((c) => rupees(plan.input.draft.byCard[c.id] ?? "0")).join(" + ")} first · ${delay ? `Salary ${plural(delay, "day")} late` : "Salary on time"}${expense.amount !== "0" ? ` · ${rupees(expense.amount)} extra expense` : ""}`}
         action={<Link href="/plans" className="btn out">All plans <OutArrow /></Link>}
       />
       <div className="grid">

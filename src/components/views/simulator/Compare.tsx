@@ -10,11 +10,11 @@ import type { WireProfile } from "@/domain/schema";
 import type { Result } from "@/client/api";
 import { Guard } from "@/components/Guard";
 import { Modal, MoneyField } from "@/components/ui/fields";
-import { day, labelOf, plural, rupees, usageText } from "@/components/ui/format";
+import { labelOf, rupees, usageText } from "@/components/ui/format";
 import { Arrow, ErrorBox, Line, Notice, Skeleton } from "@/components/ui/ui";
 import { useStore, type Workspace } from "@/client/store";
 import { useSim } from "@/client/useSim";
-import { shortToday, SplitColumns } from "../shared";
+import { scenarioText, shortToday, SplitColumns } from "../shared";
 import { SimulatorFrame } from "./Frame";
 
 export function Compare() {
@@ -65,14 +65,14 @@ function View({ profile, result, ws }: { profile: WireProfile; result: Result; w
         ) : income ? (
           <div className="top">
             <Notice tone="tip">
-              Assume salary arrives {plural(delay, "day")} late, on {day(addDays(income.on, delay))}. Each option is replayed with the same budget, bills and posting delay.
+              Current plan: {scenarioText(profile)}. Stress comparison: {scenarioText(profile, delay)}. Each option is replayed under the comparison with the same budget, bills and posting delay.
             </Notice>
           </div>
         ) : null}
       </div>
       {total !== "0" && (
         <div className="two top phoneStack">
-          {options.map((o) => <Option key={o.id} profile={profile} delay={delay} title={o.title} split={o.split} />)}
+          {options.map((o) => <Option key={o.id} concentrated={o.id === "concentrate"} profile={profile} delay={delay} title={o.title} split={o.split} />)}
         </div>
       )}
       <div className="top between">
@@ -122,10 +122,10 @@ function Budget({ profile, onDone }: { profile: WireProfile; onDone: () => void 
   );
 }
 
-function Option({ profile, delay, title, split }: { profile: WireProfile; delay: number; title: string; split: WireSplit }) {
+function Option({ profile, delay, title, split, concentrated }: { profile: WireProfile; delay: number; title: string; split: WireSplit; concentrated: boolean }) {
   const store = useStore();
   const router = useRouter();
-  const sim = useSim(withStress(withSplit(profile, split), delay, profile.stress.emergency), store.expire);
+  const sim = useSim(withStress(withSplit(profile, split), delay), store.expire);
   const result = sim.result;
   if (sim.error) return <div className="box"><h2>{title}</h2><div className="top"><ErrorBox message={sim.error.message} retry={sim.retry} /></div></div>;
   if (!result || !sim.current) return <div className="box"><h2>{title}</h2><div className="top"><Skeleton label={`Calculating ${title}`} /></div></div>;
@@ -144,11 +144,11 @@ function Option({ profile, delay, title, split }: { profile: WireProfile; delay:
   const income = profile.events.find((e) => e.id === profile.stress.salaryEventId);
 
   const use = () => {
-    store.apply((p) => withStress(withSplit(p, split), delay, p.stress.emergency), { splitTrial: null });
+    store.apply((p) => withStress(withSplit(p, split), delay), { splitTrial: null });
     router.push("/plan");
   };
   const seeDelay = () => {
-    store.patch({ stressBase: chosen ? "plan" : "concentrate", testDelay: delay });
+    store.patch({ stressBase: concentrated && !chosen ? "concentrate" : "plan", testDelay: delay });
     router.push("/stress/salary");
   };
 
@@ -178,7 +178,11 @@ function Option({ profile, delay, title, split }: { profile: WireProfile; delay:
           <button type="button" className="btn out full" onClick={seeDelay}>See the delay</button>
         )}
       </div>
-      {safe && income && delay > 0 && <p className="note">Using it keeps the {delay}-day salary delay ({formatDate(addDays(income.on, delay))}) as your active scenario.</p>}
+      {safe && income && delay > 0 && (
+        <p className="note">
+          {profile.stress.delayDays === delay ? "Using it keeps" : "Using it also adds"} a {delay}-day salary delay ({formatDate(addDays(income.on, delay))}) {profile.stress.delayDays === delay ? "in" : "to"} your current plan.
+        </p>
+      )}
     </div>
   );
 }

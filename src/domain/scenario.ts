@@ -26,11 +26,37 @@ export function withSplit(profile: WireProfile, byCard: WireSplit): WireProfile 
   return { ...profile, draft: { ...profile.draft, total, byCard } };
 }
 
+/** Sets the salary delay, and the extra expense only when one is given. A shock not named here is kept. */
 export function withStress(profile: WireProfile, delayDays: number, emergency?: { amount: string; on: string }): WireProfile {
   return {
     ...profile,
-    stress: { ...profile.stress, delayDays, emergency: emergency ?? { ...profile.stress.emergency, amount: "0" } },
+    stress: { ...profile.stress, delayDays, emergency: emergency ?? profile.stress.emergency },
   };
+}
+
+export const withoutExpense = (profile: WireProfile): WireProfile =>
+  withStress(profile, profile.stress.delayDays, { ...profile.stress.emergency, amount: "0" });
+
+/** The same plan with salary on time and no extra expense. */
+export const withoutShocks = (profile: WireProfile): WireProfile => withStress(withoutExpense(profile), 0);
+
+/** The values the stress screens test: whatever is active, otherwise what was last being tried. */
+export function testControls(profile: WireProfile, current: { testDelay: number; testExpense: { amount: string; on: string } }) {
+  const { delayDays, emergency } = profile.stress;
+  return {
+    testDelay: delayDays > 0 ? delayDays : current.testDelay,
+    testExpense: emergency.amount !== "0" ? { amount: emergency.amount, on: emergency.on } : current.testExpense,
+  };
+}
+
+/** Re-applies active shocks to a plan rebuilt from the person's details, which do not ask about them. */
+export function carryShocks(rebuilt: WireProfile, previous: WireProfile): WireProfile {
+  const { delayDays, emergency } = previous.stress;
+  return withStress(
+    rebuilt,
+    rebuilt.stress.salaryEventId ? delayDays : 0,
+    emergency.amount !== "0" && emergency.on >= rebuilt.asOf ? emergency : rebuilt.stress.emergency,
+  );
 }
 
 /** The two standard ways to split one budget. Null when a limit is missing or the profile is invalid. */

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import type { WireProfile } from "@/domain/schema";
-import { withStress } from "@/domain/scenario";
+import { withoutExpense, withoutShocks, withStress } from "@/domain/scenario";
 import type { Result } from "@/client/api";
 import { Arrow, ErrorBox, Skeleton } from "@/components/ui/ui";
 import { plural, rupees } from "@/components/ui/format";
@@ -71,7 +71,13 @@ function ScenarioBar() {
         {active ? <><b>Active scenario:</b> {active}.</> : <><b>Trial changes</b> to your original plan.</>}
       </span>
       <span className="row gap wrapline">
-        {active && <button type="button" className="btn out mini" onClick={() => apply((p) => withStress(p, 0))}>Salary on time, no extra expense</button>}
+        {delayDays > 0 && emergency.amount !== "0" && (
+          <>
+            <button type="button" className="btn out mini" onClick={() => apply((p) => withStress(p, 0))}>Remove salary delay</button>
+            <button type="button" className="btn out mini" onClick={() => apply(withoutExpense)}>Remove extra expense</button>
+          </>
+        )}
+        {active && <button type="button" className="btn out mini" onClick={() => apply(withoutShocks)}>Salary on time, no extra expense</button>}
         {ws.history.length > 0 && <button type="button" className="btn out mini" onClick={undo}>Undo</button>}
         <button type="button" className="btn out mini" onClick={resetPlan}>Reset to original</button>
       </span>

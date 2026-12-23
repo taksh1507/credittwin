@@ -7,7 +7,7 @@ import { scoreSummary } from "@/domain/scores";
 import { api, type PlanDetail } from "@/client/api";
 import { Track, Waves } from "@/components/ui/art";
 import { ScoreChart } from "@/components/ui/charts";
-import { fullDay, rupees, usageShare, usageText } from "@/components/ui/format";
+import { fullDay, plural, rupees, usageShare, usageText } from "@/components/ui/format";
 import { Arrow, ErrorBox, Line, Notice, PageHead, Skeleton } from "@/components/ui/ui";
 import { useStore } from "@/client/store";
 
@@ -116,6 +116,10 @@ export function Progress() {
                 <h2>{summary.label}</h2>
                 <Link href={`/plans/${summary.id}`} className="link">Checklist <Arrow /></Link>
               </div>
+              <p className="mt">
+                Saved with {summary.delayDays > 0 ? `salary ${plural(summary.delayDays, "day")} late` : "salary on time"}
+                {summary.expensePaise !== "0" ? ` and a ${rupees(summary.expensePaise)} extra expense` : ""}.
+              </p>
               <p className="mt">
                 {summary.actionsPaid} of {summary.actionCount} payments marked paid ({rupees(summary.paidPaise)}).
                 {summary.actionsPaid > 0 && BigInt(summary.postedPaise) >= BigInt(summary.paidPaise) ? " Posting recorded." : " Posting still needs confirmation."}

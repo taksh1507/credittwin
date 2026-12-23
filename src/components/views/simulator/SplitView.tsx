@@ -11,7 +11,7 @@ import { labelOf, plural, rupees } from "@/components/ui/format";
 import { ErrorBox, Notice } from "@/components/ui/ui";
 import { useStore, type Workspace } from "@/client/store";
 import { useSim, type Sim } from "@/client/useSim";
-import { shortToday, SplitColumns } from "../shared";
+import { scenarioText, shortToday, SplitColumns } from "../shared";
 import { SimulatorFrame } from "./Frame";
 
 export function SplitView() {
@@ -35,12 +35,14 @@ export function SplitView() {
 function Editor({ profile, ws }: { profile: WireProfile; ws: Workspace }) {
   const store = useStore();
   const [onTime, setOnTime] = useState(false);
-  const [used, setUsed] = useState<string | null>(null);
+  const [used, setUsed] = useState<WireSplit | null>(null);
   const total = BigInt(profile.draft.total);
   const ids = profile.cards.map((c) => c.id);
   const byCard = (ws.splitTrial ?? profile.draft.byCard) as WireSplit;
-  const delay = onTime ? 0 : profile.stress.delayDays || ws.testDelay;
-  const trial = withStress(withSplit(profile, byCard), delay, profile.stress.emergency);
+  // The split is always checked against the harsher case, so it holds for the plan it is applied to.
+  const checked = profile.stress.delayDays || ws.testDelay;
+  const delay = onTime ? 0 : checked;
+  const trial = withStress(withSplit(profile, byCard), checked);
   const sim = useSim(trial, store.expire);
   const result = sim.result;
 
@@ -66,13 +68,19 @@ function Editor({ profile, ws }: { profile: WireProfile; ws: Workspace }) {
 
   const applySplit = (next: WireSplit) => {
     store.apply((p) => withSplit(p, next), { splitTrial: null });
-    const scenario = profile.stress.delayDays ? `The ${profile.stress.delayDays}-day delay stays active.` : "Your salary is still planned on time.";
-    setUsed(`Now using ${ids.map((id) => rupees(next[id] ?? "0")).join(" + ")}. ${scenario}`);
+    setUsed(next);
   };
+
+  // The message is worded from the plan as it now stands, and goes once the split is changed again.
+  const applied = used && sameSplit(used, profile.draft.byCard as WireSplit, ids) ? used : null;
 
   return (
     <>
-      <div className="grid stretch" id="what">
+      <div className="box">
+        <p><b>Current plan:</b> {scenarioText(profile)}.</p>
+        <p className="mt"><b>Stress comparison:</b> {scenarioText(profile, checked)}. Splits are checked against this; using one does not change your salary date or expenses.</p>
+      </div>
+      <div className="grid stretch top" id="what">
         <div className="box">
           <div className="between">
             <h2>Today’s budget</h2>
@@ -148,31 +156,31 @@ function Editor({ profile, ws }: { profile: WireProfile; ws: Workspace }) {
                   {!result || !sim.current ? "Checking this split…" : repair?.status === "not_needed" ? "No money needs to move." : "Moving money alone can’t fix this."}
                 </h2>
                 {result && sim.current && <p className="mt">{repair?.explanation.join(" ")}</p>}
-                {repair?.status === "not_needed" && !sameSplit(byCard, profile.draft.byCard as WireSplit, ids) && (
+                {result && sim.current && repair?.status === "not_needed" && !sameSplit(byCard, profile.draft.byCard as WireSplit, ids) && (
                   <div className="top"><button type="button" className="btn lime full" onClick={() => applySplit(byCard)}>Use this split</button></div>
                 )}
               </>
             )}
           </div>
-          {used && (
+          {applied && (
             <div className="stack gap" role="status">
-              <Notice>{used}</Notice>
+              <Notice>Now using {ids.map((id) => rupees(applied[id] ?? "0")).join(" + ")}. Current plan: {scenarioText(profile)}.</Notice>
               <button type="button" className="btn out mini" onClick={() => { store.undo(); setUsed(null); }}>Undo</button>
             </div>
           )}
-          {ws.splitTrial && !used && <button type="button" className="btn out" onClick={() => store.patch({ splitTrial: null })}>Back to my split</button>}
+          {ws.splitTrial && !applied && <button type="button" className="btn out" onClick={() => store.patch({ splitTrial: null })}>Back to my split</button>}
         </div>
       </div>
-      {two && standard && <Outcomes profile={profile} delay={delay} concentrate={standard.concentrate} chosen={proposal ?? byCard} onTime={onTime} toggle={() => setOnTime(!onTime)} />}
+      {two && standard && <Outcomes profile={profile} delay={delay} checked={checked} concentrate={standard.concentrate} chosen={proposal ?? byCard} onTime={onTime} toggle={() => setOnTime(!onTime)} />}
     </>
   );
 }
 
-function Outcomes(props: { profile: WireProfile; delay: number; concentrate: WireSplit; chosen: WireSplit; onTime: boolean; toggle: () => void }) {
+function Outcomes(props: { profile: WireProfile; delay: number; checked: number; concentrate: WireSplit; chosen: WireSplit; onTime: boolean; toggle: () => void }) {
   const { profile, delay } = props;
   const { expire } = useStore();
-  const left = useSim(withStress(withSplit(profile, props.concentrate), delay, profile.stress.emergency), expire);
-  const right = useSim(withStress(withSplit(profile, props.chosen), delay, profile.stress.emergency), expire);
+  const left = useSim(withStress(withSplit(profile, props.concentrate), delay), expire);
+  const right = useSim(withStress(withSplit(profile, props.chosen), delay), expire);
   const first = profile.cards.find((c) => props.concentrate[c.id] !== "0") ?? profile.cards[0];
 
   return (
@@ -180,7 +188,7 @@ function Outcomes(props: { profile: WireProfile; delay: number; concentrate: Wir
       <div className="between wrapline">
         <h2>Same {rupees(profile.draft.total)}. Different outcomes.</h2>
         <button type="button" className={props.onTime ? "btn out mini" : "btn out mini warn"} aria-pressed={!props.onTime} onClick={props.toggle}>
-          {props.onTime ? "Salary on time · test a delay" : `Salary ${plural(delay, "day")} late`}
+          {props.onTime ? "Comparing: salary on time" : `Comparing: salary ${plural(props.checked, "day")} late`}
         </button>
       </div>
       <div className="two top phoneStack">

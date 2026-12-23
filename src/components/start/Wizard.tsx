@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Check, ArrowLeft } from "lucide-react";
+import { carryShocks } from "@/domain/scenario";
 import { todayInIndia } from "@/domain/scores";
 import { RequestError } from "@/client/api";
 import { Arrow, Skeleton } from "@/components/ui/ui";
@@ -70,7 +71,7 @@ export function Wizard() {
     }
     setBusy(true);
     try {
-      const next = toProfile(form, { ...base, asOf }, editing);
+      const next = carryShocks(toProfile(form, { ...base, asOf }, editing), ws.profile);
       const result = await calculate(next);
       // In "suggest" mode the server's safe payment becomes the proposal.
       if (form.mode === "suggest") next.draft = result.suggestion.draft;

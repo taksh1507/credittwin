@@ -11,7 +11,8 @@ import { day, fullDay, labelOf, plural, rupees } from "@/components/ui/format";
 import { Arrow, ErrorBox, Line, Notice, Skeleton } from "@/components/ui/ui";
 import { useStore, type Workspace } from "@/client/store";
 import { useSim } from "@/client/useSim";
-import { balancePoints, calm, StressFrame, type Base } from "./shared";
+import { correctionText, scenarioText } from "../shared";
+import { balancePoints, StressFrame, type Base } from "./shared";
 
 export function SalaryDelay() {
   return (
@@ -27,7 +28,8 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
   const delay = ws.testDelay;
   const p = base.profile;
   const income = p.events.find((e) => e.id === p.stress.salaryEventId);
-  const sim = useSim(withStress(calm(p), delay), store.expire);
+  // Only the delay is being tried here. An active extra expense stays in every figure.
+  const sim = useSim(withStress(p, delay), store.expire);
   const set = (n: number) => store.patch({ testDelay: Math.max(0, Math.min(60, Math.round(n) || 0)) });
 
   if (!income) return <div className="box"><h2>No income to delay</h2><p className="mt">Add your salary or another income with its date to run this test.</p></div>;
@@ -43,7 +45,7 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
 
   const useRepair = () => {
     if (!fix) return;
-    store.apply((active) => withStress(withSplit(active, fix), delay), { stressBase: "plan", splitTrial: null });
+    store.apply((active) => withStress(withSplit(active, fix), delay), { stressBase: "plan", splitTrial: null, testDelay: delay });
     router.push("/plan");
   };
 
@@ -63,6 +65,7 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
             <Line label="Expected salary" value={fullDay(income.on)} />
             <Line label="New arrival" value={fullDay(arrives)} />
           </div>
+          <p className="note">Current plan: {scenarioText(p)}. Testing: {scenarioText(p, delay)}.</p>
           {path && (
             <div className="top">
               <Notice tone={late.length || below ? "warn" : "good"} role="status">
@@ -103,11 +106,7 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
           <div>
             <h2>{fix ? `Protect your ${rupees(p.reserve)} reserve.` : "Changing the split won’t fix this."}</h2>
             <p className="mt">
-              {fix && repair
-                ? repair.transfers[0]
-                  ? `Move ${rupees(repair.transfers[0].amount)} of today’s payment from ${labelOf(p.cards, repair.transfers[0].from)} to ${labelOf(p.cards, repair.transfers[0].to)}.`
-                  : repair.explanation.at(-1)
-                : repair?.explanation.join(" ")}
+              {repair && correctionText(p, repair)}
             </p>
           </div>
           <div className="row wrapline">

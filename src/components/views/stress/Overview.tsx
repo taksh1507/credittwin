@@ -10,7 +10,8 @@ import { day, plural, rupees } from "@/components/ui/format";
 import { Arrow, ErrorBox, Line, Notice, Skeleton } from "@/components/ui/ui";
 import { useStore, type Workspace } from "@/client/store";
 import { useSim, type Sim } from "@/client/useSim";
-import { calm, StressFrame, type Base } from "./shared";
+import { scenarioText } from "../shared";
+import { StressFrame, type Base } from "./shared";
 
 export function StressOverview() {
   return (
@@ -61,9 +62,11 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
   const p = base.profile;
   const delay = ws.testDelay;
   const expense = ws.testExpense;
-  const salaryOnly = useSim(withStress(calm(p), delay), expire);
-  const expenseOnly = useSim(withStress(calm(p), 0, expense), expire);
-  const both = useSim(withStress(calm(p), delay, expense), expire);
+  // Each card changes one thing. Shocks already in the current plan stay in every figure.
+  const salaryOnly = useSim(withStress(p, delay), expire);
+  const expenseOnly = useSim(withStress(p, p.stress.delayDays, expense), expire);
+  const both = useSim(withStress(p, delay, expense), expire);
+  const shocked = p.stress.delayDays > 0 || p.stress.emergency.amount !== "0";
   const income = p.events.find((e) => e.id === p.stress.salaryEventId);
   const reserve = BigInt(p.reserve);
   const report = salaryOnly.result?.stress;
@@ -76,6 +79,7 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
         <h2 className="featuretext top">How much of your reserve would you use?</h2>
         <p className="mt">
           Start with {rupees(p.draft.total)} paid {base.concentrated ? base.name.replace("All ", "") : "as planned"} and a {rupees(p.reserve)} reserve. Test each change separately.
+          {shocked ? ` Your current plan already has ${scenarioText(p)}, and each test keeps it.` : ""}
         </p>
       </div>
       <div className="two top phoneStack">

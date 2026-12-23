@@ -36,6 +36,7 @@ export function SavePlanDialog(props: {
   const keys = useRef(new Map<string, string>());
   const name = label ?? props.defaultLabel;
   const delay = props.profile.stress.delayDays;
+  const expense = props.profile.stress.emergency;
   const parent = store.ws?.parentPlan ?? null;
 
   const save = async (e: React.FormEvent) => {
@@ -68,6 +69,7 @@ export function SavePlanDialog(props: {
         <p>
           {rupees(props.total)} in {plural(props.count, "payment")}, starting {formatDate(props.profile.draft.initiateOn, true)}.{" "}
           {delay > 0 ? `Assumes your salary is ${plural(delay, "day")} late.` : "Assumes your salary arrives on time."}
+          {expense.amount !== "0" ? ` Includes a ${rupees(expense.amount)} extra expense on ${formatDate(expense.on)}.` : ""}
           {parent ? ` Saved as a new version of “${parent.label}”.` : ""}
         </p>
         {props.conditional && <Notice tone="warn">Payments due on salary day stay conditional: start them only after the deposit clears.</Notice>}

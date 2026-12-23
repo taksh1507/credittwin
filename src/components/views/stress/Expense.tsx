@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { CircleDollarSign } from "lucide-react";
 import { addDays } from "@/domain/date";
-import { splitBudget, withSplit, withStress } from "@/domain/scenario";
+import { withSplit, withStress, type WireSplit } from "@/domain/scenario";
 import { Waves } from "@/components/ui/art";
 import { BalanceChart } from "@/components/ui/charts";
 import { DateField, MoneyField } from "@/components/ui/fields";
@@ -11,7 +11,8 @@ import { day, rupees } from "@/components/ui/format";
 import { Arrow, ErrorBox, Line, Notice, Skeleton } from "@/components/ui/ui";
 import { useStore, type Workspace } from "@/client/store";
 import { useSim } from "@/client/useSim";
-import { balancePoints, calm, StressFrame, type Base } from "./shared";
+import { correctionText, scenarioText } from "../shared";
+import { balancePoints, StressFrame, type Base } from "./shared";
 
 const PRESETS = ["0", "200000", "500000", "1000000"];
 
@@ -28,29 +29,26 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
   const router = useRouter();
   const p = base.profile;
   const expense = ws.testExpense;
-  const sim = useSim(withStress(calm(p), 0, expense), store.expire);
-  const without = useSim(withStress(calm(p), 0, { amount: "0", on: expense.on }), store.expire);
+  // Only the expense is being tried here. An active salary delay stays in every figure.
+  const sim = useSim(withStress(p, p.stress.delayDays, expense), store.expire);
+  const without = useSim(withStress(p, p.stress.delayDays, { amount: "0", on: expense.on }), store.expire);
   const result = sim.result && sim.current ? sim.result : null;
   const path = result?.candidate;
   const set = (change: Partial<Workspace["testExpense"]>) => store.patch({ testExpense: { ...expense, ...change } });
   const income = p.events.find((e) => e.id === p.stress.salaryEventId);
+  const arrives = income && addDays(income.on, p.stress.delayDays);
   const below = path ? BigInt(path.cash.lowest) < BigInt(p.reserve) : false;
-  const amount = BigInt(expense.amount);
+  const late = path?.minimums.some((m) => m.status === "late" || m.status === "unfunded") ?? false;
 
-  // A budget smaller by the expense, checked by replaying it before it is offered.
-  const smaller = BigInt(p.draft.total) - amount;
-  const byCard = below && amount > 0n && smaller > 0n ? splitBudget(p, smaller.toString()) : null;
-  const revised = byCard ? withStress(calm(withSplit(p, byCard)), 0, expense) : null;
-  const check = useSim(revised, store.expire);
-  const revisedOk =
-    !!revised && check.current && !!check.result && check.result.candidate.cash.reserveGap === "0" &&
-    check.result.candidate.minimums.every((m) => m.status !== "late" && m.status !== "unfunded");
-
-  const checking = !!revised && !check.current && !check.error;
+  // The engine's own correction for this exact scenario, so nothing is subtracted from the budget twice.
+  const repair = result?.repair;
+  const fix = repair?.status !== "not_needed" && repair?.proposed ? repair.proposed : null;
+  const smaller = !!fix && fix.total !== p.draft.total;
 
   const adjust = () => {
-    if (!byCard) return;
-    store.apply((active) => withStress(withSplit(active, byCard), 0, expense), { stressBase: "plan", splitTrial: null });
+    if (!fix) return;
+    const byCard = fix.byCard as WireSplit;
+    store.apply((active) => withStress(withSplit(active, byCard), active.stress.delayDays, expense), { stressBase: "plan", splitTrial: null, testExpense: expense });
     router.push("/plan");
   };
 
@@ -75,6 +73,7 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
           <div className="top">
             <DateField label="Expense date" value={expense.on} min={p.asOf} max={addDays(p.asOf, 700)} onChange={(on) => on && on >= p.asOf && set({ on })} />
           </div>
+          <p className="note">Current plan: {scenarioText(p)}.</p>
           {path && (
             <div className="top">
               <Notice tone={below ? "warn" : "good"} role="status">
@@ -101,7 +100,7 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
                 </div>
                 <div className={below ? "num red top" : "num top"}>{rupees(path.cash.lowest)}</div>
                 <small>Lowest balance on {day(path.cash.lowestOn)}</small>
-                <BalanceChart points={balancePoints(path, income?.on)} reserve={p.reserve as string} caption="Balance after each event, ending when salary arrives, before the next card payments." />
+                <BalanceChart points={balancePoints(path, arrives)} reserve={p.reserve as string} caption="Balance after each event, ending when salary arrives, before the next card payments." />
               </>
             )}
           </div>
@@ -115,20 +114,16 @@ function View({ base, ws }: { base: Base; ws: Workspace }) {
           )}
         </div>
       </div>
-      {path && below && (
+      {path && repair && (below || late) && (
         <div className="box dark top between phoneStack">
           <Waves />
           <div>
-            <h2>{checking ? "Calculating…" : revisedOk ? `Leave ${rupees(amount)} for the bill.` : "A smaller payment alone may not cover this."}</h2>
+            <h2>{!fix ? "A smaller payment alone may not cover this." : smaller ? `Try a ${rupees(fix.total)} budget.` : `Protect your ${rupees(p.reserve)} reserve.`}</h2>
             <p className="mt">
-              {checking
-                ? "Trying a smaller budget."
-                : revisedOk
-                ? `Try a ${rupees(smaller)} budget. The replay keeps the minimums and your reserve.`
-                : "Check the dates, or ask the biller or card issuer about timing before the money is due."}
+              {fix ? `${correctionText(p, repair)} The replay keeps the minimums and your reserve.` : "Check the dates, or ask the biller or card issuer about timing before the money is due."}
             </p>
           </div>
-          {revisedOk && <button type="button" className="btn lime" onClick={adjust}>Adjust budget <Arrow /></button>}
+          {fix && <button type="button" className="btn lime" onClick={adjust}>{smaller ? "Adjust budget" : "Use this fix"} <Arrow /></button>}
         </div>
       )}
     </>
