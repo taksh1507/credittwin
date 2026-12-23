@@ -26,7 +26,7 @@ Next.js, React and strict TypeScript; a calculation engine in integer paise with
 
 ## Access
 
-There is **no hosted link**. The application runs locally from the source archive; see README.md. It needs Node.js and PostgreSQL, takes four commands, and opens at http://localhost:3100.
+There is **no hosted link**. The application runs locally from the source archive; see the README. It needs Node.js and PostgreSQL, takes four commands, and opens at http://localhost:3100.
 
 **Reviewer path (about three minutes):** "Try demo" → read "How this helps your score" → "Stress tests", "Late salary", "Use this fix" → "Simulator", "Split", set Card A to 13501 → "Use this split" → "Improvement plan", "Save plan" → "Mark paid" → "Progress". Then try "Check my credit health" with your own made-up figures.
 
