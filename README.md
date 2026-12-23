@@ -383,14 +383,3 @@ Open the [live application](https://credittwin.vercel.app/), or run it locally, 
 - [Desktop screenshots](docs/screenshots/desktop/)
 - [Mobile screenshots](docs/screenshots/mobile/)
 
-## Author
-
-**Taksh Ashish Gandhi**<br>
-B.E. Information Technology<br>
-St. Francis Institute of Technology, Mumbai<br>
-Graduation year: 2027<br>
-GitHub: [github.com/taksh1507](https://github.com/taksh1507)
-
-Developed for the Product Engineer Intern assignment from Vittancial Technovations Private Limited (Sure Financials): *create a solution that helps users improve their credit score.*
-
-No open-source licence is granted.
