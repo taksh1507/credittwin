@@ -2,8 +2,9 @@
 // It never touches other clusters or databases. Set DATABASE_URL in .env to use your own server instead.
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { databaseUrl } from "./env.mjs";
 
 const port = process.env.CREDITTWIN_PG_PORT ?? "54329";
 const dataDir = resolve(process.env.CREDITTWIN_PGDATA ?? ".data/postgres");
@@ -24,11 +25,6 @@ function binDir() {
 }
 
 const tool = (name) => (binDir() ? join(binDir(), `${name}${exe}`) : name);
-const envUrl = () => {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  if (!existsSync(".env")) return null;
-  return /^DATABASE_URL="?([^"\r\n]+)"?/m.exec(readFileSync(".env", "utf8"))?.[1] ?? null;
-};
 const running = () => spawnSync(tool("pg_ctl"), ["-D", dataDir, "status"], { stdio: "ignore" }).status === 0;
 
 if (command === "stop") {
@@ -42,7 +38,7 @@ if (command === "status") {
   process.exit(0);
 }
 
-const url = envUrl();
+const url = databaseUrl();
 if (url && !existsSync(join(dataDir, "PG_VERSION"))) {
   console.log("DATABASE_URL is already set and no project cluster exists. Using your server.");
   process.exit(0);

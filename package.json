@@ -2,7 +2,7 @@
   "name": "credittwin",
   "version": "1.0.0",
   "private": true,
-  "description": "Payment decision workspace for two credit cards. Fictional data only.",
+  "description": "Plan credit card payments around cash, bills and due dates. Fictional sample data; no bank or bureau connection.",
   "engines": {
     "node": ">=20.19"
   },
@@ -21,10 +21,8 @@
     "test:integration": "node scripts/test-integration.mjs",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm run test && npm run test:integration && npm run build && npm run test:e2e",
-    "package": "node scripts/package.mjs"
-  },
-  "prisma": {
-    "schema": "prisma/schema.prisma"
+    "package": "git archive --format=zip --prefix=CreditTwin/ --output=CreditTwin_Source.zip HEAD",
+    "docs:summary": "node scripts/summary-pdf.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
@@ -43,7 +41,6 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
-    "fflate": "^0.8.4",
     "prisma": "^6.19.3",
     "typescript": "5.9",
     "vitest": "^4.1.12"

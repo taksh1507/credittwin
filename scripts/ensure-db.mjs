@@ -1,9 +1,8 @@
 // Creates the application database and its "_test" sibling if they are missing. Existing data is kept.
-import { existsSync, readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
+import { databaseUrl } from "./env.mjs";
 
-const fromFile = existsSync(".env") ? /^DATABASE_URL="?([^"\r\n]+)"?/m.exec(readFileSync(".env", "utf8"))?.[1] : undefined;
-const base = process.env.DATABASE_URL ?? fromFile;
+const base = databaseUrl();
 if (!base) {
   console.error("DATABASE_URL is not set. Run `npm run setup` first.");
   process.exit(1);
