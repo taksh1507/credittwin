@@ -51,7 +51,7 @@ export async function createPlan(sessionId: string, request: z.output<typeof pla
   if ((await db.plan.count({ where: { sessionId } })) >= 50)
     throw new ApiError(429, "plan_limit", "This demo session holds at most 50 plans. Clear the session to start again.");
 
-  const profile = request.profile as unknown as Profile;
+  const profile = request.profile;
   const result = simulate(profile); // always recalculated here; nothing computed by the client is trusted
   const path = { required: result.candidate, cycle: result.cycle, wait: result.wait, target: null }[request.schedule];
   const actions: Payment[] = path ? path.payments : result.target.schedule;

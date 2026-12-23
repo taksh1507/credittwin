@@ -41,15 +41,6 @@ export function Notice({ tone = "good", children, role }: { tone?: "good" | "war
   );
 }
 
-export function Pill({ children, icon, tone }: { children: ReactNode; icon?: ReactNode; tone?: "warn" | "plain" }) {
-  return (
-    <span className={tone === "plain" ? "tag" : tone === "warn" ? "pill warn" : "pill"}>
-      {icon}
-      {children}
-    </span>
-  );
-}
-
 export function RowLink({ href, icon, tone, title, note }: { href: string; icon: ReactNode; tone?: "blue" | "orange" | "purple"; title: string; note: ReactNode }) {
   return (
     <Link href={href} className="item rowlink between">

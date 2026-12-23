@@ -2,7 +2,7 @@
 
 // One dated score from a report. Used by the optional starting point and by the history screen.
 import { useState, type ReactNode } from "react";
-import { BUREAU, latestReportDate, scoreSchema, type DataSet, type ScoreEntry } from "@/domain/scores";
+import { BUREAU, latestReportDate, scoreSchema, type DataSet, type ScoreEntry, SCORE_MAX, SCORE_MIN } from "@/domain/scores";
 import { api, RequestError, type ScoreInput } from "@/client/api";
 import { DateField, SelectField, TextField } from "@/components/ui/fields";
 import { fullDay } from "@/components/ui/format";
@@ -30,7 +30,7 @@ export function ScoreForm(props: {
     setValue(text);
     setDuplicate(false);
     const n = Number(text);
-    props.onTyped?.(/^\d{3}$/.test(text) && n >= 300 && n <= 900 ? n : null);
+    props.onTyped?.(/^\d{3}$/.test(text) && n >= SCORE_MIN && n <= SCORE_MAX ? n : null);
   };
 
   const save = async (replace: boolean) => {
@@ -77,9 +77,9 @@ export function ScoreForm(props: {
         <DateField label="Report date" value={date} max={latest} onChange={(v) => { setDate(v); setDuplicate(false); }} error={errors.reportDate} />
       </div>
       <div className="top">
-        <TextField label="Score on the report" value={value} onChange={type} inputMode="numeric" placeholder="300 – 900" error={errors.score} />
+        <TextField label="Score on the report" value={value} onChange={type} inputMode="numeric" placeholder={`${SCORE_MIN} – ${SCORE_MAX}`} error={errors.score} />
       </div>
-      <p className="mt">Enter a score between 300 and 900, only if your report shows one.</p>
+      <p className="mt">Enter a score between {SCORE_MIN} and {SCORE_MAX}, only if your report shows one.</p>
       <div className="top">
         <Notice tone="tip">Use the score and date on your report. Leave out your PAN, card numbers and passwords.</Notice>
       </div>

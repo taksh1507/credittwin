@@ -8,13 +8,6 @@ import { referencesBetween } from "./timing";
 import type { LedgerRow, Profile, Stress } from "./types";
 
 export type Constraint = "reserve" | "zero" | "minimum" | "snapshot" | "target";
-export const CONSTRAINT_LABELS: Record<Constraint, string> = {
-  reserve: "Keep the cash reserve",
-  zero: "Stay above ₹0",
-  minimum: "Cover every minimum on time",
-  snapshot: "Post before the next reporting date",
-  target: "Reach your utilisation target on time",
-};
 
 export interface Boundary {
   constraint: Constraint;

@@ -1,6 +1,5 @@
 // Exact money arithmetic. Every amount is an integer number of paise held in a BigInt.
 export const MAX_PAISE = 2n ** 63n - 1n; // signed 64-bit, the database column limit
-export const MIN_PAISE = -(2n ** 63n);
 
 /** Parse a rupee string ("1,499.99") into paise. Returns null for anything inexact or invalid. */
 export function parseRupees(input: string): bigint | null {

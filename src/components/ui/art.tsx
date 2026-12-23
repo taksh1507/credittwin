@@ -1,4 +1,5 @@
 // Decorative shapes from the design: wave lines, orbit rings and tick gauges. No figure is invented here.
+import { SCORE_MAX, SCORE_MIN } from "@/domain/scores";
 import { useId } from "react";
 
 export function Waves() {
@@ -36,17 +37,17 @@ function Ticks({ colour }: { colour: (share: number) => string }) {
 
 /** A score the user entered, on the 300–900 scale. With no score the arc stays empty. */
 export function ScoreGauge({ score, caption }: { score: number | null; caption: string }) {
-  const share = score === null ? -1 : ((score - 300) / 600) * 100;
+  const share = score === null ? -1 : ((score - SCORE_MIN) / (SCORE_MAX - SCORE_MIN)) * 100;
   return (
     <>
-      <div className="gauge" role="img" aria-label={score === null ? "No score entered" : `Score ${score} on a scale of 300 to 900, ${caption}`}>
+      <div className="gauge" role="img" aria-label={score === null ? "No score entered" : `Score ${score} on a scale of ${SCORE_MIN} to ${SCORE_MAX}, ${caption}`}>
         <Ticks colour={(at) => (at <= share ? "#c5f78a" : "#ffffff3d")} />
         <div className="center">
           <div className="big">{score ?? "—"}</div>
           <span className="mut">{caption}</span>
         </div>
       </div>
-      <div className="range" aria-hidden="true"><span>300</span><span>900</span></div>
+      <div className="range" aria-hidden="true"><span>{SCORE_MIN}</span><span>{SCORE_MAX}</span></div>
     </>
   );
 }

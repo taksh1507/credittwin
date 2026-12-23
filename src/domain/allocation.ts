@@ -33,7 +33,7 @@ function fill(total: bigint, top: bigint, pay: (level: bigint) => bigint[]): big
 const toSplit = (slots: { cardId: string }[], amounts: bigint[]): Split =>
   Object.fromEntries(slots.map((s, i) => [s.cardId, amounts[i]]));
 
-export const payable = (slots: Slot[]) => sum(slots.map((s) => s.balance));
+const payable = (slots: Slot[]) => sum(slots.map((s) => s.balance));
 
 export function equalAmounts(slots: Slot[], total: bigint): Split {
   const items = bounds(slots, total);

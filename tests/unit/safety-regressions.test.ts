@@ -1,11 +1,11 @@
-// Release audit regressions. Expected figures are worked by hand in the comments.
+// Regression tests for safety verdicts. Expected figures are worked by hand in the comments.
 import { describe, expect, it } from "vitest";
 import type { WireProfile } from "@/domain/schema";
 import { draft, event, rs, run, wire } from "./helpers";
 
 const noJanuary = (p: WireProfile) => (p.events = p.events.filter((e) => !e.id.endsWith("-jan")));
 
-describe("R1 expense on the day salary arrives", () => {
+describe("expense on the day salary arrives", () => {
   // Sample: ₹50,000 − ₹15,000 (22 Dec) − ₹6,000 − ₹24,000 = ₹5,000 carried into 30 Dec.
   // A 30 Dec expense is debited before that day's salary. Reserve ₹5,000: nothing spare, ₹5,000 above zero.
   const onPayday = (p: WireProfile) => (p.stress.emergency = { on: "2026-12-30", amount: "0" });
@@ -21,7 +21,7 @@ describe("R1 expense on the day salary arrives", () => {
   });
 });
 
-describe("R2 early payment and the reserve", () => {
+describe("early payment and the reserve", () => {
   // January cost of ₹45,500: ₹90,000 − ₹15,000 − ₹1,500 − ₹45,500 − ₹24,000 = ₹4,000 on 26 Jan,
   // ₹1,000 under the reserve on both schedules.
   const januaryBreach = (p: WireProfile) => void (event(p, "cost-jan").amount = wire(45500));
@@ -44,7 +44,7 @@ describe("R2 early payment and the reserve", () => {
   });
 });
 
-describe("R3 a goal already met is not the same as being safe", () => {
+describe("a goal already met is not the same as being safe", () => {
   // Sample usage is 70%, so a 90% goal needs no payment.
   const goal90 = (p: WireProfile) => (p.target = { usageBps: 9000, postedBy: "2026-12-31" });
 
@@ -64,7 +64,7 @@ describe("R3 a goal already met is not the same as being safe", () => {
   });
 });
 
-describe("R4 billed amounts are paid before newer spending", () => {
+describe("billed amounts are paid before newer spending", () => {
   it("leaves no bill unpaid while paying another card's unbilled balance", () => {
     // ₹55,000 fits; only ₹10,000 of Card A and ₹30,000 of Card B are billed.
     const r = run((p) => void (p.cards[0].statementDue = wire(10000)));
@@ -72,7 +72,7 @@ describe("R4 billed amounts are paid before newer spending", () => {
   });
 });
 
-describe("R5 overdue amounts", () => {
+describe("overdue amounts", () => {
   // Card A owes ₹5,000, ₹1,500 of it overdue. A proposal for the full ₹5,000 two days later would overpay.
   const overdue = (p: WireProfile) => {
     Object.assign(p.cards[0], { current: wire(5000), statementDue: wire(5000), minimumDue: wire(1500), overdue: wire(1500) });

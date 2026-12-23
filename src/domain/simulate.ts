@@ -15,9 +15,9 @@ import type { Draft, Profile } from "./types";
 import { usageFor } from "./usage";
 
 export const ENGINE_VERSION = "1.2.0";
-export const CHALLENGE_DELAY_DAYS = 7;
+const CHALLENGE_DELAY_DAYS = 7;
 
-export const ASSUMPTIONS = [
+const ASSUMPTIONS = [
   "You have made no new payment yet and have no prior revolving balance.",
   "No new purchases, unknown transfers, fees or interest are added.",
   "A posted payment reduces the open statement first, and the minimum by the same amount.",

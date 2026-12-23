@@ -11,7 +11,7 @@ import { fullDay, rupees, usageShare, usageText } from "@/components/ui/format";
 import { Arrow, ErrorBox, Line, Notice, PageHead, Skeleton } from "@/components/ui/ui";
 import { useStore } from "@/client/store";
 
-export function useLatestPlan() {
+function useLatestPlan() {
   const { plans, expire } = useStore();
   const latest = [...plans].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
   const [plan, setPlan] = useState<PlanDetail | null>(null);

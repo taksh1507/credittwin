@@ -1,4 +1,5 @@
 import { formatDate } from "@/domain/date";
+import { cardName } from "@/domain/ledger";
 import { formatINR, formatPercent } from "@/domain/money";
 
 export const rupees = (v: string | bigint | null | undefined) => (v === null || v === undefined ? "Unknown" : formatINR(v));
@@ -14,15 +15,5 @@ export const usageShare = (u: UsageLike) =>
 
 export const day = (iso: string) => formatDate(iso);
 export const fullDay = (iso: string) => formatDate(iso, true);
-export const cardLabel = (card: { id: string; name?: string }) => card.name ?? `Card ${card.id}`;
-export const labelOf = (cards: { id: string; name?: string }[], id: string) => cardLabel(cards.find((c) => c.id === id) ?? { id });
+export const labelOf = (cards: { id: string; name?: string }[], id: string) => cardName(cards.find((c) => c.id === id) ?? { id });
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-export const EVENT_NAMES: Record<string, string> = {
-  essential: "Rent & bills",
-  emi: "Loan EMI",
-  salary: "Salary",
-  other_income: "Other income",
-  other_expense: "Other expense",
-  emergency: "Extra expense",
-};

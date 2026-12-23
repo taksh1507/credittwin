@@ -41,7 +41,6 @@ export interface Form {
   delayedKey: string;
 }
 
-export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const newKey = () => Math.random().toString(36).slice(2, 10);
 export const moneyRow = (kind: MoneyRow["kind"]): MoneyRow => ({ key: newKey(), kind, amount: "", on: "", monthly: true });
 export const cardRow = (id: string): CardRow => ({ id, name: "", owed: "", limit: "", bill: "", minimum: "", dueOn: "", overdue: "", paid: "", sharesWith: "", combined: false });

@@ -1,4 +1,3 @@
-import { applyStress } from "@/domain/ledger";
 import { sampleProfile } from "@/domain/sample";
 import { parseProfile, type WireProfile } from "@/domain/schema";
 import { simulate } from "@/domain/simulate";
@@ -18,7 +17,6 @@ export function draft(p: WireProfile, a: number, b: number, initiateOn = "2026-1
 }
 
 export const run = (edit?: (p: WireProfile) => void) => simulate(profileWith(edit));
-export const eventsOf = (p: ReturnType<typeof profileWith>) => applyStress(p, p.stress);
 export const balanceOn = (rows: { date: string; balance: bigint }[], date: string) =>
   rows.filter((r) => r.date <= date).at(-1)!.balance;
 export const event = (p: WireProfile, id: string) => p.events.find((e) => e.id === id)!;

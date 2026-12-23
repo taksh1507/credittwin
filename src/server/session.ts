@@ -4,8 +4,8 @@ import { db } from "./db";
 import { ApiError } from "./http";
 import { LIMITS, rateLimit } from "./rate-limit";
 
-export const COOKIE = "ct_session";
-export const SESSION_DAYS = 7;
+const COOKIE = "ct_session";
+const SESSION_DAYS = 7;
 
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 

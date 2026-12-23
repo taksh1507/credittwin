@@ -137,7 +137,7 @@ export function observationProblem(profile: Profile, actions: Payment[], all: St
   return null;
 }
 
-export function assess(profile: Profile, actions: Payment[], all: StoredObservation[], item: StoredObservation): Assessment {
+function assess(profile: Profile, actions: Payment[], all: StoredObservation[], item: StoredObservation): Assessment {
   const observations = effective(all);
   const o = item.data;
   const none = { predicted: null, difference: null };

@@ -16,7 +16,7 @@ export const isoDate = z
   .refine((v) => v >= "2000-01-01" && v <= "2100-12-31", "Enter a date between 2000 and 2100");
 
 /** How far ahead a forecast may reach. Reporting dates are listed one by one, so this bounds the work. */
-export const MAX_FORECAST_DAYS = 731;
+const MAX_FORECAST_DAYS = 731;
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, "Use letters, numbers, - or _");
 const text = z.string().trim().min(1).max(60);
 

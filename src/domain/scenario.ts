@@ -1,9 +1,8 @@
 // Small, pure edits to a wire profile. Every screen builds its trial scenario through these.
-import type { Slot, Split } from "./allocation";
+import { equalUsage, type Slot, type Split } from "./allocation";
 import { slotsFor } from "./paths";
 import { parseProfile, type WireProfile } from "./schema";
 import { splitAmount } from "./suggest";
-import { equalUsage } from "./allocation";
 
 /** Pays the card with the highest utilisation first, then the next. */
 export function concentrateSplit(slots: Slot[], total: bigint): { split: Split; order: Slot[] } {

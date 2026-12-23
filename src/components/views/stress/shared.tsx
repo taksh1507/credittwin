@@ -25,7 +25,7 @@ export interface Base {
   concentrated: boolean;
 }
 
-export function stressBase(active: WireProfile, ws: Workspace): Base {
+function stressBase(active: WireProfile, ws: Workspace): Base {
   const splits = ws.stressBase === "concentrate" && active.cards.length > 1 && active.draft.total !== "0" ? standardSplits(active, active.draft.total) : null;
   if (!splits) return { profile: active, name: "Your plan", concentrated: false };
   return { profile: withSplit(active, splits.concentrate), name: `All to ${labelOf(active.cards, splits.firstCardId)}`, concentrated: true };

@@ -11,7 +11,7 @@ import { Arrow, ErrorBox, Skeleton } from "@/components/ui/ui";
 import { plural, rupees } from "@/components/ui/format";
 import { useStore, type Workspace } from "@/client/store";
 
-export function NoProfile({ title = "Start with your details" }: { title?: string }) {
+function NoProfile({ title = "Start with your details" }: { title?: string }) {
   const store = useStore();
   const router = useRouter();
   return (

@@ -60,14 +60,14 @@ export function payment(
   return { id: `${kind}-${cardId}-${initiateOn}`, cardId, amount, initiateOn, postOn: postDate(profile, initiateOn), kind, reason };
 }
 
-export function draftPayments(profile: Profile, draft: Draft): Payment[] {
+function draftPayments(profile: Profile, draft: Draft): Payment[] {
   return profile.cards
     .filter((c) => (draft.byCard[c.id] ?? 0n) > 0n)
     .map((c) => payment(profile, "draft", c.id, draft.byCard[c.id], draft.initiateOn, "Your proposed early payment"));
 }
 
 /** Minimum (and overdue) payments still needed after `existing`, started as late as is safe. */
-export function mandatoryPayments(profile: Profile, existing: Payment[], only?: Set<string>): Payment[] {
+function mandatoryPayments(profile: Profile, existing: Payment[], only?: Set<string>): Payment[] {
   const out: Payment[] = [];
   for (const card of profile.cards) {
     if (only && !only.has(card.id)) continue;
@@ -195,7 +195,7 @@ export function requiredPath(profile: Profile, events: CashEvent[], draft: Draft
 }
 
 /** Date of the next expected income, when the rest of the bill is normally paid. */
-export function settlementDate(profile: Profile, events: CashEvent[]): string {
+function settlementDate(profile: Profile, events: CashEvent[]): string {
   const incomes = events.filter((e) => INCOME_KINDS.has(e.kind) && e.on >= profile.asOf).map((e) => e.on).sort();
   return incomes[0] ?? profile.asOf;
 }
