@@ -45,7 +45,7 @@ The nine tests in `shocks.spec.ts` were run before the fix they cover and all fa
 |---|---|
 | `85cbef0` | passed |
 | `06fb904` | failed: 153 unit and 24 integration tests passed; 42 of 44 browser tests passed. One journey test, at both sizes, matched the same phrase twice |
-| `4ed7314` | fixes that wording; the run had not finished when this page was written. See the repository's Actions page |
+| `4ed7314` | passed after fixing that wording: 153 unit, 24 integration and 44 browser tests |
 
 ## Production checks
 
