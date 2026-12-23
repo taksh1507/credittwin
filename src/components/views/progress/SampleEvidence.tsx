@@ -5,8 +5,8 @@ import { addDays, formatDate } from "@/domain/date";
 import { cardStateAt } from "@/domain/ledger";
 import { formatINR } from "@/domain/money";
 import { referenceFor, referencesBetween } from "@/domain/timing";
-import type { PlanDetail } from "../api";
-import { labelOf } from "../kit/format";
+import type { PlanDetail } from "@/client/api";
+import { labelOf } from "@/components/ui/format";
 
 type Send = (observations: Record<string, unknown>[]) => Promise<boolean>;
 

@@ -2,8 +2,8 @@
 
 // Appends evidence to a saved plan. A retry of the same record reuses its key, so nothing is counted twice.
 import { useEffect, useRef, useState } from "react";
-import { api, newKey, RequestError, type PlanDetail } from "../../api";
-import { useStore } from "../../store";
+import { api, newKey, RequestError, type PlanDetail } from "@/client/api";
+import { useStore } from "@/client/store";
 
 export function usePlan(id: string | null) {
   const { expire } = useStore();

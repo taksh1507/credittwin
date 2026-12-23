@@ -3,8 +3,8 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { formatINR, parseRupees } from "@/domain/money";
-import { CardChip } from "../kit/art";
-import { DateField, MoneyField, SelectField, TextField } from "../kit/fields";
+import { CardChip } from "@/components/ui/art";
+import { DateField, MoneyField, SelectField, TextField } from "@/components/ui/fields";
 import { cardRow, type CardRow } from "./form";
 import { asPaise, asText, type StepProps } from "./steps";
 

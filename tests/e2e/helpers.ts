@@ -26,7 +26,7 @@ export async function shot(page: Page, name: string) {
   const project = page.viewportSize()!.width < 700 ? "mobile" : "desktop";
   await settled(page);
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `docs/screenshots/${project}-${name}.png`, fullPage: true, animations: "disabled", scale: "css" });
+  await page.screenshot({ path: `docs/screenshots/${project}/${name}.png`, fullPage: true, animations: "disabled", scale: "css" });
 }
 
 export async function openHome(page: Page) {

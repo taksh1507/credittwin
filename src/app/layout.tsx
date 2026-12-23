@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/manrope";
 import { Shell } from "@/components/Shell";
-import { StoreProvider } from "@/components/store";
+import { StoreProvider } from "@/client/store";
 import "./design.css";
 import "./app.css";
 

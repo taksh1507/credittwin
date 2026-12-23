@@ -1,4 +1,4 @@
-import { Health } from "@/components/views/Health";
+import { Health } from "@/components/views/health/Health";
 
 export default function Page() {
   return (

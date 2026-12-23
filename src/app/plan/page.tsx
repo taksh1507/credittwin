@@ -1,4 +1,4 @@
-import { Plan } from "@/components/views/PlanView";
+import { Plan } from "@/components/views/plan/PlanView";
 
 export default function Page() {
   return (

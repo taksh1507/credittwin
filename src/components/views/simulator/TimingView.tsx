@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { Banknote, Clock, RefreshCw, Send } from "lucide-react";
 import type { WireProfile } from "@/domain/schema";
-import type { Result } from "../../api";
-import { Guard } from "../../Guard";
-import { Track, Waves } from "../../kit/art";
-import { DateField } from "../../kit/fields";
-import { day, labelOf, plural, rupees, usageShare, usageText } from "../../kit/format";
-import { Arrow, Notice } from "../../kit/ui";
-import { useStore } from "../../store";
+import type { Result } from "@/client/api";
+import { Guard } from "@/components/Guard";
+import { Track, Waves } from "@/components/ui/art";
+import { DateField } from "@/components/ui/fields";
+import { day, labelOf, plural, rupees, usageShare, usageText } from "@/components/ui/format";
+import { Arrow, Notice } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 import { SimulatorFrame } from "./Frame";
 
 export function TimingView() {

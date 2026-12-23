@@ -1,4 +1,4 @@
-import { Progress } from "@/components/views/Progress";
+import { Progress } from "@/components/views/progress/Progress";
 
 export default function Page() {
   return (

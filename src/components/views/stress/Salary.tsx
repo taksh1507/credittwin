@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { Clock } from "lucide-react";
 import { addDays } from "@/domain/date";
 import { withSplit, withStress, type WireSplit } from "@/domain/scenario";
-import { Waves } from "../../kit/art";
-import { BalanceChart } from "../../kit/charts";
-import { Slider, TextField } from "../../kit/fields";
-import { day, fullDay, labelOf, plural, rupees } from "../../kit/format";
-import { Arrow, ErrorBox, Line, Notice, Skeleton } from "../../kit/ui";
-import { useStore, type Workspace } from "../../store";
-import { useSim } from "../../useSim";
+import { Waves } from "@/components/ui/art";
+import { BalanceChart } from "@/components/ui/charts";
+import { Slider, TextField } from "@/components/ui/fields";
+import { day, fullDay, labelOf, plural, rupees } from "@/components/ui/format";
+import { Arrow, ErrorBox, Line, Notice, Skeleton } from "@/components/ui/ui";
+import { useStore, type Workspace } from "@/client/store";
+import { useSim } from "@/client/useSim";
 import { balancePoints, calm, StressFrame, type Base } from "./shared";
 
 export function SalaryDelay() {

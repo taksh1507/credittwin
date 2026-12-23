@@ -3,9 +3,9 @@
 // Why the plan matters for credit health, in the person's own figures. It never predicts a score.
 import Link from "next/link";
 import type { WireProfile } from "@/domain/schema";
-import type { Result } from "../api";
-import { day, labelOf, rupees, usageText } from "../kit/format";
-import { Line, Notice } from "../kit/ui";
+import type { Result } from "@/client/api";
+import { day, labelOf, rupees, usageText } from "@/components/ui/format";
+import { Line, Notice } from "@/components/ui/ui";
 
 export function ScoreHelp({ profile, result }: { profile: WireProfile; result: Result }) {
   const dues = profile.cards.filter((c) => c.minimumDue && c.minimumDue !== "0" && c.dueOn);

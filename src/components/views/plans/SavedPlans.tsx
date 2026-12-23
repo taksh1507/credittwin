@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Bookmark, FileCheck, Plus, Trash2 } from "lucide-react";
-import { api, RequestError, type PlanSummary } from "../../api";
-import { Waves } from "../../kit/art";
-import { Modal } from "../../kit/fields";
-import { day, fullDay, plural, rupees } from "../../kit/format";
-import { Arrow, ErrorBox, Line, PageHead, Skeleton } from "../../kit/ui";
-import { useStore } from "../../store";
+import { api, RequestError, type PlanSummary } from "@/client/api";
+import { Waves } from "@/components/ui/art";
+import { Modal } from "@/components/ui/fields";
+import { day, fullDay, plural, rupees } from "@/components/ui/format";
+import { Arrow, ErrorBox, Line, PageHead, Skeleton } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 
 export const savedOn = (iso: string) => fullDay(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(iso)));
 

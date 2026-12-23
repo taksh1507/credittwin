@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CalendarClock, GitCompareArrows, SlidersHorizontal, Target } from "lucide-react";
 import type { ReactNode } from "react";
-import { OutArrow, PageHead, Tabs } from "../../kit/ui";
+import { OutArrow, PageHead, Tabs } from "@/components/ui/ui";
 
 const TABS = [
   { href: "/simulator", label: "Compare", icon: <GitCompareArrows size={17} aria-hidden="true" /> },

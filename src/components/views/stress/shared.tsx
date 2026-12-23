@@ -6,11 +6,11 @@ import { Activity, CircleDollarSign, Clock } from "lucide-react";
 import type { ReactNode } from "react";
 import { standardSplits, withSplit, withStress } from "@/domain/scenario";
 import type { WireProfile } from "@/domain/schema";
-import type { WirePath } from "../../api";
-import { Guard } from "../../Guard";
-import { labelOf, rupees } from "../../kit/format";
-import { OutArrow, PageHead, Tabs } from "../../kit/ui";
-import { useStore, type Workspace } from "../../store";
+import type { WirePath } from "@/client/api";
+import { Guard } from "@/components/Guard";
+import { labelOf, rupees } from "@/components/ui/format";
+import { OutArrow, PageHead, Tabs } from "@/components/ui/ui";
+import { useStore, type Workspace } from "@/client/store";
 
 const TABS = [
   { href: "/stress", label: "Overview", icon: <Activity size={17} aria-hidden="true" /> },

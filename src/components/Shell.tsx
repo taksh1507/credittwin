@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Activity, ArrowUpRight, Bookmark, ChartNoAxesCombined, FlaskConical, HeartPulse, ListChecks, Play, ShieldCheck, SlidersHorizontal, SlidersVertical, UserRound } from "lucide-react";
-import { Modal } from "./kit/fields";
-import { ErrorBox } from "./kit/ui";
-import { useStore } from "./store";
+import { Modal } from "@/components/ui/fields";
+import { ErrorBox } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 
 const NAV = [
   { href: "/health", label: "Credit health", short: "Health", Icon: HeartPulse },

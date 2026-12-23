@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Banknote, CreditCard, Home, Landmark, Plus, Receipt } from "lucide-react";
 import { formatINR, parseRupees, toRupeeInput } from "@/domain/money";
 import { formatDate } from "@/domain/date";
-import { Waves } from "../kit/art";
-import { DateField, MoneyField, SelectField } from "../kit/fields";
-import { plural } from "../kit/format";
-import { Notice } from "../kit/ui";
+import { Waves } from "@/components/ui/art";
+import { DateField, MoneyField, SelectField } from "@/components/ui/fields";
+import { plural } from "@/components/ui/format";
+import { Notice } from "@/components/ui/ui";
 import { moneyRow, type Form, type MoneyRow } from "./form";
 
 export interface StepProps {

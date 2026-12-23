@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { zipSync } from "fflate";
 
 const FILES = [
-  ".env.example", ".gitignore", "README.md", "TEST_RESULTS.md", "SUBMISSION.md",
+  ".env.example", ".gitignore", "README.md", "TEST_RESULTS.md",
   "docker-compose.yml", "eslint.config.mjs", "next.config.ts", "package.json", "package-lock.json",
   "playwright.config.ts", "tsconfig.json", "vitest.config.mts",
 ];

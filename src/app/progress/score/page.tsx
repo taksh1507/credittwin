@@ -1,4 +1,4 @@
-import { RecordScore } from "@/components/views/RecordScore";
+import { RecordScore } from "@/components/views/score/RecordScore";
 
 export default function Page() {
   return (

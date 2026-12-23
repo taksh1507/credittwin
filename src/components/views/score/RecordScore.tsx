@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { byReportDate, scoreSummary, type ScoreEntry } from "@/domain/scores";
-import { api, RequestError } from "../api";
-import { Modal } from "../kit/fields";
-import { fullDay } from "../kit/format";
-import { Arrow, ErrorBox, Notice, PageHead, Skeleton } from "../kit/ui";
-import { useStore } from "../store";
+import { api, RequestError } from "@/client/api";
+import { Modal } from "@/components/ui/fields";
+import { fullDay } from "@/components/ui/format";
+import { Arrow, ErrorBox, Notice, PageHead, Skeleton } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 import { ScoreForm } from "./ScoreForm";
 
 export function RecordScore() {

@@ -3,12 +3,12 @@
 import { Pencil, Target } from "lucide-react";
 import Link from "next/link";
 import type { WireProfile } from "@/domain/schema";
-import type { Result } from "../api";
-import { Guard } from "../Guard";
-import { CardChip, Scale, Track, Waves } from "../kit/art";
-import { day, labelOf, rupees, usageShare, usageText } from "../kit/format";
-import { Line, Notice, PageHead } from "../kit/ui";
-import { useStore } from "../store";
+import type { Result } from "@/client/api";
+import { Guard } from "@/components/Guard";
+import { CardChip, Scale, Track, Waves } from "@/components/ui/art";
+import { day, labelOf, rupees, usageShare, usageText } from "@/components/ui/format";
+import { Line, Notice, PageHead } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 
 export function Utilisation() {
   return <Guard>{(profile, result) => <View profile={profile} result={result} />}</Guard>;

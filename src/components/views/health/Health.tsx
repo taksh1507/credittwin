@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { Activity, FileCheck, Plus, Split, TriangleAlert, Wallet, Pencil, ArrowUpRight } from "lucide-react";
 import type { WireProfile } from "@/domain/schema";
 import { scoreSummary } from "@/domain/scores";
-import type { Result } from "../api";
-import { Guard } from "../Guard";
-import { Waves } from "../kit/art";
-import { fullDay, labelOf, plural, rupees, usageText } from "../kit/format";
-import { Arrow, Notice, PageHead, RowLink } from "../kit/ui";
-import { useStore } from "../store";
-import { ScoreHelp } from "./ScoreHelp";
-import { dueRange, ScoreBoard, uncovered, UsageFacts } from "./shared";
+import type { Result } from "@/client/api";
+import { Guard } from "@/components/Guard";
+import { Waves } from "@/components/ui/art";
+import { fullDay, labelOf, plural, rupees, usageText } from "@/components/ui/format";
+import { Arrow, Notice, PageHead, RowLink } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
+import { ScoreHelp } from "@/components/views/score/ScoreHelp";
+import { dueRange, ScoreBoard, uncovered, UsageFacts } from "@/components/views/shared";
 
 export function Health() {
   return <Guard>{(profile, result) => <HealthView profile={profile} result={result} />}</Guard>;

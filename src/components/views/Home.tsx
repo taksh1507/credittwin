@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, ClipboardList, Layers, Lock, PieChart, Play, ShieldCheck, Split } from "lucide-react";
-import { Orbits, ScoreGauge, Track, Waves } from "../kit/art";
-import { useStore } from "../store";
+import { Orbits, ScoreGauge, Track, Waves } from "@/components/ui/art";
+import { useStore } from "@/client/store";
 
 /** Everything in the artwork is a labelled sample. It is never the visitor's own data. */
 const SAMPLE = { score: 718, date: "22 Dec 2026", now: "70%", after: "55%", afterShare: 55, payment: "₹15,000" };

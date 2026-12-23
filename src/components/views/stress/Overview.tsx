@@ -5,11 +5,11 @@ import type { ReactNode } from "react";
 import { CircleDollarSign, Clock } from "lucide-react";
 import { addDays } from "@/domain/date";
 import { withStress } from "@/domain/scenario";
-import { Track, Waves } from "../../kit/art";
-import { day, plural, rupees } from "../../kit/format";
-import { Arrow, ErrorBox, Line, Notice, Skeleton } from "../../kit/ui";
-import { useStore, type Workspace } from "../../store";
-import { useSim, type Sim } from "../../useSim";
+import { Track, Waves } from "@/components/ui/art";
+import { day, plural, rupees } from "@/components/ui/format";
+import { Arrow, ErrorBox, Line, Notice, Skeleton } from "@/components/ui/ui";
+import { useStore, type Workspace } from "@/client/store";
+import { useSim, type Sim } from "@/client/useSim";
 import { calm, StressFrame, type Base } from "./shared";
 
 export function StressOverview() {

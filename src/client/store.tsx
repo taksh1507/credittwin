@@ -8,7 +8,7 @@ import { blankProfile } from "@/domain/sample";
 import type { WireProfile } from "@/domain/schema";
 import { todayInIndia, type DataSet, type ScoreEntry } from "@/domain/scores";
 import { api, type PlanSummary } from "./api";
-import { emptyForm, type Form } from "./start/form";
+import { emptyForm, type Form } from "@/components/start/form";
 import { clearCalculations, useSim, type Sim } from "./useSim";
 
 const STORAGE_KEY = "credittwin.workspaces.v2";

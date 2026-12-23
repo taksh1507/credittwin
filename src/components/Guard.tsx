@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import type { WireProfile } from "@/domain/schema";
 import { withStress } from "@/domain/scenario";
-import type { Result } from "./api";
-import { Arrow, ErrorBox, Skeleton } from "./kit/ui";
-import { plural, rupees } from "./kit/format";
-import { useStore, type Workspace } from "./store";
+import type { Result } from "@/client/api";
+import { Arrow, ErrorBox, Skeleton } from "@/components/ui/ui";
+import { plural, rupees } from "@/components/ui/format";
+import { useStore, type Workspace } from "@/client/store";
 
 export function NoProfile({ title = "Start with your details" }: { title?: string }) {
   const store = useStore();

@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import type { WireProfile } from "@/domain/schema";
 import { BUREAU, scoreSummary, type DataSet, type ScoreEntry } from "@/domain/scores";
-import type { Result, WirePath } from "../api";
-import { CardChip, Scale, ScoreGauge, Waves } from "../kit/art";
-import { day, fullDay, labelOf, rupees, usageShare, usageText } from "../kit/format";
+import type { Result, WirePath } from "@/client/api";
+import { CardChip, Scale, ScoreGauge, Waves } from "@/components/ui/art";
+import { day, fullDay, labelOf, rupees, usageShare, usageText } from "@/components/ui/format";
 
 export function scorePill(dataSet: DataSet | null, has: boolean) {
   if (!has) return "Optional";

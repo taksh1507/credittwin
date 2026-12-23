@@ -1,4 +1,4 @@
-import { Utilisation } from "@/components/views/Utilisation";
+import { Utilisation } from "@/components/views/health/Utilisation";
 
 export default function Page() {
   return (

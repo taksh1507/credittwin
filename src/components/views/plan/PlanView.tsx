@@ -4,15 +4,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Activity, Banknote, CalendarClock, FileCheck, Home, Landmark, Wallet, Bookmark, SlidersHorizontal, ArrowUpRight } from "lucide-react";
 import type { WireProfile } from "@/domain/schema";
-import type { Result, WirePath } from "../api";
-import { Guard } from "../Guard";
-import { UsageGauge, Waves } from "../kit/art";
-import { day, fullDay, labelOf, rupees, usageShare, usageText } from "../kit/format";
-import { Arrow, Notice, PageHead, RowLink } from "../kit/ui";
-import { useStore } from "../store";
+import type { Result, WirePath } from "@/client/api";
+import { Guard } from "@/components/Guard";
+import { UsageGauge, Waves } from "@/components/ui/art";
+import { day, fullDay, labelOf, rupees, usageShare, usageText } from "@/components/ui/format";
+import { Arrow, Notice, PageHead, RowLink } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 import { SavePlanDialog, useSavePlan } from "./SavePlan";
-import { ScoreHelp } from "./ScoreHelp";
-import { SplitColumns, uncovered } from "./shared";
+import { ScoreHelp } from "@/components/views/score/ScoreHelp";
+import { SplitColumns, uncovered } from "@/components/views/shared";
 
 export function Plan() {
   return <Guard>{(profile, result) => <View profile={profile} result={result} />}</Guard>;

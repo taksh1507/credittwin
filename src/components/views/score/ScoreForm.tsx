@@ -3,11 +3,11 @@
 // One dated score from a report. Used by the optional starting point and by the history screen.
 import { useState, type ReactNode } from "react";
 import { BUREAU, latestReportDate, scoreSchema, type DataSet, type ScoreEntry } from "@/domain/scores";
-import { api, RequestError, type ScoreInput } from "../api";
-import { DateField, SelectField, TextField } from "../kit/fields";
-import { fullDay } from "../kit/format";
-import { Arrow, ErrorBox, Notice } from "../kit/ui";
-import { useStore } from "../store";
+import { api, RequestError, type ScoreInput } from "@/client/api";
+import { DateField, SelectField, TextField } from "@/components/ui/fields";
+import { fullDay } from "@/components/ui/format";
+import { Arrow, ErrorBox, Notice } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 
 export function ScoreForm(props: {
   dataSet: DataSet;

@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Pencil } from "lucide-react";
 import { scoreSummary } from "@/domain/scores";
-import { ScoreGauge, Waves } from "../kit/art";
-import { fullDay } from "../kit/format";
-import { Notice, Skeleton } from "../kit/ui";
-import { useStore } from "../store";
+import { ScoreGauge, Waves } from "@/components/ui/art";
+import { fullDay } from "@/components/ui/format";
+import { Notice, Skeleton } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 import { ScoreForm } from "./ScoreForm";
-import { scorePill } from "./shared";
+import { scorePill } from "@/components/views/shared";
 
 export function ScoreBaseline() {
   const { booting, dataSet, scores, startPersonal } = useStore();

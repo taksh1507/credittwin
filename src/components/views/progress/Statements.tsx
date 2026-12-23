@@ -5,13 +5,13 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { formatDate } from "@/domain/date";
-import type { PlanDetail } from "../api";
-import { CardChip } from "../kit/art";
-import { DateField, MoneyField, SelectField, TextField } from "../kit/fields";
-import { fullDay, labelOf, rupees } from "../kit/format";
-import { ErrorBox, Line, OutArrow, Notice, PageHead, Skeleton } from "../kit/ui";
-import { useStore } from "../store";
-import { useObserve, usePlan } from "./plans/useObserve";
+import type { PlanDetail } from "@/client/api";
+import { CardChip } from "@/components/ui/art";
+import { DateField, MoneyField, SelectField, TextField } from "@/components/ui/fields";
+import { fullDay, labelOf, rupees } from "@/components/ui/format";
+import { ErrorBox, Line, OutArrow, Notice, PageHead, Skeleton } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
+import { useObserve, usePlan } from "@/components/views/plans/useObserve";
 import { SampleEvidence } from "./SampleEvidence";
 
 const EVIDENCE: Record<string, [warn: boolean, label: string]> = {

@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { formatDate } from "@/domain/date";
 import type { WireProfile } from "@/domain/schema";
-import { api, newKey, RequestError } from "../api";
-import { Modal, TextField } from "../kit/fields";
-import { plural, rupees } from "../kit/format";
-import { ErrorBox, Notice } from "../kit/ui";
-import { useStore } from "../store";
+import { api, newKey, RequestError } from "@/client/api";
+import { Modal, TextField } from "@/components/ui/fields";
+import { plural, rupees } from "@/components/ui/format";
+import { ErrorBox, Notice } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 
 export type ScheduleKind = "cycle" | "required" | "wait" | "target";
 

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { scoreSummary } from "@/domain/scores";
-import { api, type PlanDetail } from "../api";
-import { Track, Waves } from "../kit/art";
-import { ScoreChart } from "../kit/charts";
-import { fullDay, rupees, usageShare, usageText } from "../kit/format";
-import { Arrow, ErrorBox, Line, Notice, PageHead, Skeleton } from "../kit/ui";
-import { useStore } from "../store";
+import { api, type PlanDetail } from "@/client/api";
+import { Track, Waves } from "@/components/ui/art";
+import { ScoreChart } from "@/components/ui/charts";
+import { fullDay, rupees, usageShare, usageText } from "@/components/ui/format";
+import { Arrow, ErrorBox, Line, Notice, PageHead, Skeleton } from "@/components/ui/ui";
+import { useStore } from "@/client/store";
 
 export function useLatestPlan() {
   const { plans, expire } = useStore();

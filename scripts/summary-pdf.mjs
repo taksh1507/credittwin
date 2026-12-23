@@ -1,14 +1,14 @@
-// Renders the short submission summary, with real screenshots, to docs/CreditTwin_Summary.pdf.
+// Renders the short submission summary, with real screenshots, to docs/assets/CreditTwin_Summary.pdf.
 import { readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
-const image = (name) => `data:image/png;base64,${readFileSync(`docs/screenshots/${name}.png`).toString("base64")}`;
+const image = (name) => `data:image/png;base64,${readFileSync(`docs/screenshots/desktop/${name}.png`).toString("base64")}`;
 const figure = (name, caption) => `<figure><img src="${image(name)}"><figcaption>${caption}</figcaption></figure>`;
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const inline = (s) => escape(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
 
-// SUBMISSION.md is the single source of the text.
-const body = readFileSync("SUBMISSION.md", "utf8")
+// docs/submission-note.md is the single source of the text.
+const body = readFileSync("docs/submission-note.md", "utf8")
   .split(/\r?\n\r?\n/)
   .map((block) => {
     const lines = block.trim().split(/\r?\n/);
@@ -25,14 +25,14 @@ const html = `<!doctype html><meta charset="utf-8"><style>
   figure { margin: 0 0 14pt; break-inside: avoid; } img { width: 100%; border: 1px solid #d8d2c4; }
   figcaption { font-size: 9pt; color: #56657d; margin-top: 3pt; } .shots { break-before: page; }
 </style>${body}<section class="shots"><h2>Screens from the tested build</h2>
-${figure("desktop-07-health", "Credit health: usage, the next payment and how it relates to a score.")}
-${figure("desktop-15-late-salary", "A late salary: what runs short, and the smallest fix.")}
-${figure("desktop-21-checklist", "A saved plan is a payment checklist.")}
+${figure("07-health", "Credit health: usage, the next payment and how it relates to a score.")}
+${figure("15-late-salary", "A late salary: what runs short, and the smallest fix.")}
+${figure("21-checklist", "A saved plan is a payment checklist.")}
 </section>`;
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? "chrome" });
 const page = await browser.newPage();
 await page.setContent(html, { waitUntil: "load" });
-await page.pdf({ path: "docs/CreditTwin_Summary.pdf", format: "A4", margin: { top: "16mm", bottom: "16mm", left: "16mm", right: "16mm" } });
+await page.pdf({ path: "docs/assets/CreditTwin_Summary.pdf", format: "A4", margin: { top: "16mm", bottom: "16mm", left: "16mm", right: "16mm" } });
 await browser.close();
-console.log("Wrote docs/CreditTwin_Summary.pdf");
+console.log("Wrote docs/assets/CreditTwin_Summary.pdf");
