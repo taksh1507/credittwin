@@ -89,7 +89,7 @@ export const shortToday = (path: WirePath, cardId: string) => {
   return check ? check.outstandingAfterDraft : null;
 };
 
-/** "salary delayed 7 days, to 6 Jan, with a ₹5,000 extra expense on 25 Dec", or "salary on 30 Dec". */
+/** "salary delayed 7 days, to 6 Jan, with ₹5,000 more to pay on 25 Dec", or "salary on 30 Dec". */
 export function scenarioText(profile: WireProfile, delayDays = profile.stress.delayDays) {
   const income = profile.events.find((e) => e.id === profile.stress.salaryEventId);
   const { amount, on } = profile.stress.emergency;
@@ -98,7 +98,7 @@ export function scenarioText(profile: WireProfile, delayDays = profile.stress.de
     : delayDays > 0
       ? `salary delayed ${plural(delayDays, "day")}, to ${day(addDays(income.on, delayDays))}`
       : `salary on ${day(income.on)}`;
-  return amount === "0" ? salary : `${salary}, with a ${rupees(amount)} extra expense on ${day(on)}`;
+  return amount === "0" ? salary : `${salary}, with ${rupees(amount)} more to pay on ${day(on)}`;
 }
 
 /** How the engine's smallest correction changes today's payment. */
