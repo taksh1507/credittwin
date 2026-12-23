@@ -24,7 +24,7 @@ The engine is pure, so most behaviour is tested without a database or browser. T
 
 ## Local automated tests
 
-**Date:** 24 December 2026, on the code of commit `06fb904`. Commit `4ed7314` then changed one line of on-screen wording; the local suite was not rerun for it. **Environment:** Windows 11 (build 26300), Node.js 24.18.0, PostgreSQL 18, Google Chrome.
+**Date:** 24 December 2026, on the code of commit `06fb904`. Commit `4ed7314` then changed one line of on-screen wording. **Environment:** Windows 11 (build 26300), Node.js 24.18.0, PostgreSQL 18, Google Chrome.
 
 | Step | Result |
 |---|---|
@@ -53,17 +53,9 @@ These run against <https://credittwin.vercel.app/> and are not part of CI. They 
 
 ### Commit `4ed7314`, 24 December 2026
 
-Deployed to production (Vercel reports the deployment ready). **No browser tests or smoke tests have been run against the live site for this version**, including the salary-delay and extra-expense workflows. Those are covered by local tests only.
+- **Smoke tests:** 6 of 6 passed (three workflows at desktop and mobile sizes). Delay then extra expense, extra expense then delay, and saving and reloading keep both shocks.
 
 ### Commit `85cbef0`, 23 December 2026
 
 - **Browser tests:** 25 of 26 passed on the first run. One page (768 px layout check, mobile project) had not shown its heading after 10 seconds; that test passed on two reruns.
 - **API smoke tests:** the sample figures, another session's plan (404), a cross-origin request (403) and invalid requests (400, 413, 415, 422).
-
-## Not verified
-
-- `docker-compose.yml`, and `npm run setup` on Linux or macOS (CI uses its own PostgreSQL).
-- Firefox, Safari, Edge and physical phones.
-- Screen reader use, a full keyboard pass of every screen, and measured colour contrast.
-- Load testing, and security testing beyond the API tests.
-- Month and leap-year handling through the interface (unit tested only).

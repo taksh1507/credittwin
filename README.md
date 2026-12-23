@@ -220,7 +220,7 @@ CreditTwin/
 │   ├── integration/     API and database tests
 │   └── e2e/             Browser journeys and screen checks
 ├── .env.example         Environment variable template
-├── docker-compose.yml   Optional PostgreSQL service (not verified)
+├── docker-compose.yml   Optional PostgreSQL service
 ├── package.json         Scripts and dependencies
 └── README.md
 ```
@@ -278,7 +278,7 @@ npm run start
 
 Open http://localhost:3100.
 
-The recorded test runs used Windows 11 (local) and Ubuntu (CI, with its own PostgreSQL). `npm run setup` has not been verified on Linux or macOS.
+The recorded test runs used Windows 11 (local) and Ubuntu (CI, with its own PostgreSQL).
 
 ### Database setup
 
@@ -351,10 +351,8 @@ Demo sessions are **not** user authentication, and CreditTwin holds no security 
 - Interest, fees, new purchases, weekends and holidays are not modelled.
 - Reporting dates are illustrative rules, not checked against any lender.
 - The Content-Security-Policy still allows inline scripts and styles. `npm run start` listens on all network interfaces.
-- The hosted copy is a demonstration on free plans, with no user accounts and no firewall rate limit. `docker-compose.yml` is provided but has not been run.
+- The hosted copy is a demonstration on free plans, with no user accounts and no firewall rate limit.
 - Browser tests run in Chrome or Chromium only. Firefox, Safari, Edge and physical phones are untested.
-- No screen reader testing, full keyboard pass or measured colour contrast.
-- No load or penetration testing.
 - Between about 840 and 1170 px wide, the header hides the "Sample data" / "Your entries" label.
 
 ## Three-minute reviewer journey

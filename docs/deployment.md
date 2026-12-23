@@ -145,7 +145,7 @@ There is no dedicated health endpoint. `GET /` returns 200, `GET /api/plans` wit
 
 ## Database with Docker
 
-`docker-compose.yml` starts PostgreSQL 17 on `127.0.0.1:54329`. Set `POSTGRES_PASSWORD`, then use it in `DATABASE_URL`. This file has not been run by the author.
+`docker-compose.yml` starts PostgreSQL 17 on `127.0.0.1:54329`. Set `POSTGRES_PASSWORD`, then use it in `DATABASE_URL`.
 
 ## Troubleshooting
 

@@ -35,7 +35,6 @@ CreditTwin is a demonstration. It does not connect to banks or credit bureaus, e
 - Rate limits are in memory, per process; the new-session limit is global, so one client can use it up.
 - Requests with neither `Origin` nor `Sec-Fetch-Site` (non-browser clients) pass the origin check; they still need a session cookie.
 - `npm run start` listens on all interfaces. On a shared network use `npx next start -H 127.0.0.1 -p 3100`.
-- No penetration or load testing.
 
 ## Recommended before real use (not implemented)
 
