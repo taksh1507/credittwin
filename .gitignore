@@ -11,3 +11,6 @@ next-env.d.ts
 *.zip
 build/
 .claude/
+
+# Generated documents; rebuild with npm run docs:summary
+*.pdf

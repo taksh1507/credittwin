@@ -126,7 +126,7 @@ To use your own server, copy `.env.example` to `.env`, set `DATABASE_URL`, then 
 | `npm run lint`, `npm run typecheck` | ESLint and TypeScript |
 | `npm run db:start`, `npm run db:stop` | Start or stop the private cluster |
 | `npm run db:migrate` | Apply migrations |
-| `npm run docs:summary` | Rebuild `docs/assets/CreditTwin_Summary.pdf` |
+| `npm run docs:summary` | Build `docs/assets/CreditTwin_Summary.pdf` locally (not committed) |
 | `npm run package` | Zip the committed source |
 
 ## Tests
