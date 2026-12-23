@@ -11,7 +11,7 @@ The application suits Vercel: route handlers run on the Node.js runtime, pages a
 - **Rate limits are per function instance.** The limits in `src/server/rate-limit.ts` are held in memory, so they are weaker when several instances run and reset when one stops. Add the firewall rule in step 6.
 - **The free database sleeps when idle.** The first request after a pause is slower.
 
-Both services have free plans with usage limits. Vercel's Hobby plan is for personal, non-commercial use; check its current terms before you deploy. A production deployment is reachable by anyone with the link, even while the GitHub repository stays private.
+Both services have free plans with usage limits. Vercel's Hobby plan is for personal, non-commercial use; check its current terms before you deploy. A production deployment is reachable by anyone with the link.
 
 ### 1. Create the database
 
